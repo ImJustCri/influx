@@ -71,38 +71,25 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 child: Text(error.toString()),
               ),
               data: (expenses) {
-                if (expenses.isEmpty) {
-                  return StatusContainer(
-                    icon: LucideIcons.book_search,
-                    title: "Niente da vedere qui",
-                    description: "Che ne dici di aggiungere una nuova spesa?",
-                  );
-                }
+                // Use the aggregation provider instead of computing in build()
+                final aggregation = ref.watch(expensesAggregationProvider(expenses));
+                final totalSpent = aggregation.totalSpent;
+                final categories = aggregation.byCategory;
 
-                final double totalSpent = expenses.fold(
-                  0.0,
-                  (sum, item) => sum + item.numericAmount,
-                );
-
-                // Group expenses by categories
-                final Map<String, List<ExpenseData>> categories = {};
-                for (final expense in expenses) {
-                  categories.putIfAbsent(expense.categoryName, () => []).add(expense);
-                }
-
-                // Total per category, then sort so the biggest share comes first
+                // Compute per-category totals and sort biggest share first
                 final categoryTotals = categories.entries.map((entry) {
-                  final spent = entry.value.fold<double>(
+                  final categoryExpenses = entry.value;
+                  final spent = categoryExpenses.fold<double>(
                     0.0,
                     (sum, item) => sum + item.numericAmount,
                   );
-                  return MapEntry(entry.value, spent);
+                  return MapEntry(categoryExpenses.first, spent);
                 }).toList()
                   ..sort((a, b) => b.value.compareTo(a.value));
 
                 // Convert to donut chart data
                 final donutData = categoryTotals.map((entry) {
-                  final categoryInfo = entry.key.first;
+                  final categoryInfo = entry.key;
                   return CategoryDonutData(
                     label: categoryInfo.categoryName,
                     amount: entry.value,
@@ -113,76 +100,89 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // One comprehensive widget: total, count, change and chart
-                    userPeriodsAsync.when(
-                      data: (periods) {
-                        final List<double> chartValues = [];
-
-                        if (periods.isEmpty) {
-                          chartValues.add(totalSpent);
-                          chartValues.add(totalSpent);
-                        } else if (periods.length == 1) {
-                          chartValues.add(periods[0].spent);
-                          chartValues.add(totalSpent);
-                        } else {
-                          chartValues.add(periods[1].spent);
-                          chartValues.add(periods[0].spent);
-                          chartValues.add(totalSpent);
-                        }
-
-                        return SimpleTrendChart(
-                          values: chartValues,
-                          expensesCount: expenses.length,
-                        );
-                      },
-                      loading: () => const SkeletonChart(),
-                      error: (_, _) => StatusContainer(
-                        icon: LucideIcons.cross,
-                        title: "Errore",
-                        description: "Qualcosa non è andato a buon fine durante il caricamento",
+                    if (expenses.isEmpty)
+                      StatusContainer(
+                        icon: LucideIcons.book_search,
+                        title: "Niente da vedere qui",
+                        description: "Che ne dici di aggiungere una nuova spesa?",
                       ),
-                    ),
 
-                    const SizedBox(height: 24),
+                    if (expenses.isNotEmpty) ...[
+                      userPeriodsAsync.when(
+                        data: (periods) {
+                          if (periods.isEmpty) {
+                            return StatusContainer(
+                              icon: LucideIcons.chart_column,
+                              title: "Troppo presto per fare i conti",
+                              description: "Per vedere quanto hai speso rispetto al periodo scorso, servono almeno due periodi registrati.",
+                            );
+                          }
 
-                    // Category breakdown donut chart
-                    if (donutData.length >= 2)
-                      AppContainer(
-                        padding: const EdgeInsets.all(8),
-                        child: CategoryDonutChart(
-                          data: donutData,
-                          totalSpent: totalSpent,
+                          final List<double> chartValues = [];
+
+                          if (periods.length == 1) {
+                            chartValues.add(periods[0].spent);
+                            chartValues.add(totalSpent);
+                          } else {
+                            chartValues.add(periods[1].spent);
+                            chartValues.add(periods[0].spent);
+                            chartValues.add(totalSpent);
+                          }
+
+                          return SimpleTrendChart(
+                            values: chartValues,
+                            expensesCount: expenses.length,
+                          );
+                        },
+                        loading: () => const SkeletonChart(),
+                        error: (_, _) => StatusContainer(
+                          icon: LucideIcons.cross,
+                          title: "Errore",
+                          description: "Qualcosa non è andato a buon fine durante il caricamento",
                         ),
                       ),
 
-                    if (donutData.length >= 2) const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
-                    SettingsTile(
-                      icon: LucideIcons.list_collapse,
-                      title: "Vedi tutte le spese del periodo",
-                      onTap: () {
-                        Navigator.of(context).pushSmooth(
-                          const AllExpensesPage(isGroupView: false),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 32),
-                    Column(
-                      spacing: 16,
-                      children: categoryTotals.map((entry) {
-                        final categoryInfo = entry.key.first;
-                        final double categorySpent = entry.value;
+                      // Category breakdown donut chart
+                      if (donutData.length >= 2)
+                        AppContainer(
+                          padding: const EdgeInsets.all(8),
+                          child: CategoryDonutChart(
+                            data: donutData,
+                            totalSpent: totalSpent,
+                          ),
+                        ),
 
-                        return ExpenseCategoryBar(
-                          categoryName: categoryInfo.categoryName,
-                          categoryIcon: categoryInfo.categoryIcon,
-                          categoryColor: categoryInfo.categoryColor,
-                          amount: categorySpent,
-                          percentage: totalSpent == 0 ? 0 : categorySpent / totalSpent,
-                          categoryId: categoryInfo.categoryId,
-                        );
-                      }).toList(),
-                    ),
+                      if (donutData.length >= 2) const SizedBox(height: 24),
+
+                      SettingsTile(
+                        icon: LucideIcons.list_collapse,
+                        title: "Vedi tutte le spese del periodo",
+                        onTap: () {
+                          Navigator.of(context).pushSmooth(
+                            const AllExpensesPage(isGroupView: false),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 32),
+                      Column(
+                        spacing: 16,
+                        children: categoryTotals.map((entry) {
+                          final categoryInfo = entry.key;
+                          final double categorySpent = entry.value;
+
+                          return ExpenseCategoryBar(
+                            categoryName: categoryInfo.categoryName,
+                            categoryIcon: categoryInfo.categoryIcon,
+                            categoryColor: categoryInfo.categoryColor,
+                            amount: categorySpent,
+                            percentage: totalSpent == 0 ? 0 : categorySpent / totalSpent,
+                            categoryId: categoryInfo.categoryId,
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ],
                 );
               },

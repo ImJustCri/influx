@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/app_container.dart';
-import 'category_icon_box.dart';
-import 'category_text_content.dart';
+import 'package:influx/theme.dart';
 
 class ProductCategoryCard extends StatelessWidget {
   final String title;
@@ -21,31 +19,74 @@ class ProductCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(16);
+    final borderRadius = BorderRadius.circular(32);
 
-    return AppContainer(
-      child: Column(
-        children: [
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: borderRadius,
-              onTap: onTap,
-              child: SizedBox(
-                height: 80,
+    // Pick a readable foreground for the solid background:
+    // dark text on light colors, light text on dark colors.
+    final Color onColor =
+    color.computeLuminance() > 0.5 ? AppColors.backgroundAccent : AppColors.white;
+
+    return Material(
+      color: color,
+      borderRadius: borderRadius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          children: [
+            // Oversized, faded icon as a decorative accent
+            Positioned(
+              right: -20,
+              bottom: -24,
+              child: Icon(
+                icon,
+                size: 128,
+                color: onColor.withValues(alpha: 0.12),
+              ),
+            ),
+
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 112),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: onColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(icon, size: 28, color: onColor),
+                    ),
+                    const SizedBox(width: 16),
                     Expanded(
-                      child: Row(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CategoryIconBox(icon: icon, color: color),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: CategoryTextContent(
-                              title: title,
-                              description: description,
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              height: 1.15,
+                              color: onColor,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.normal,
+                              color: onColor.withValues(alpha: 0.8),
                             ),
                           ),
                         ],
@@ -55,8 +96,8 @@ class ProductCategoryCard extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
