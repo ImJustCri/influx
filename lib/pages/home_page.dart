@@ -146,7 +146,7 @@ class HomePageState extends ConsumerState<HomePage>
                               key: const ValueKey('loading_status'),
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const SkeletonLoader(
+                                SkeletonLoader(
                                   width: 100,
                                   height: 18,
                                   borderRadius: BorderRadius.circular(8),

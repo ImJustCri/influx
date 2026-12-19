@@ -188,7 +188,7 @@ class SkeletonChart extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           const SizedBox(height: 12),
-          const Expanded(
+          Expanded(
             child: SkeletonLoader(
               width: double.infinity,
               height: double.infinity,
@@ -238,7 +238,7 @@ class SkeletonHomePage extends StatelessWidget {
                 const SkeletonCard(height: 140),
                 const SizedBox(height: 24),
                 // Recent expenses skeleton
-                const SkeletonLoader(
+                SkeletonLoader(
                   width: 100,
                   height: 18,
                   borderRadius: BorderRadius.circular(8),
