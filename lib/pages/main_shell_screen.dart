@@ -101,18 +101,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
       backgroundColor: Colors.transparent,
       body: Row(
         children: [
-          // Side navigation rail
-          _buildSideNavRail(),
-          const VerticalDivider(
-            color: AppColors.containerBorder,
-            width: 1,
-            thickness: 1,
-          ),
-          // Main content with max width constraint
+          _buildSideNavPill(),
+          const SizedBox(width: 16),
           Expanded(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
+                constraints: const BoxConstraints(maxWidth: 1100),
                 child: IndexedStack(
                   index: _currentIndex,
                   children: _pages,
@@ -120,89 +114,85 @@ class _MainShellScreenState extends State<MainShellScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 16),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: _onAddPressed,
         backgroundColor: AppColors.purple,
-        icon: const Icon(LucideIcons.plus, color: Colors.white),
-        label: const Text('Aggiungi', style: TextStyle(color: Colors.white)),
+        child: const Icon(LucideIcons.plus, color: Colors.white, size: 28),
       ),
     );
   }
 
-  Widget _buildSideNavRail() {
-    return Container(
-      width: 240,
-      padding: const EdgeInsets.all(16),
+  /// Vertical pill navbar matching the bottom nav design system.
+  Widget _buildSideNavPill() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 24),
-          // App logo/title
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            child: Text(
-              'INFLUX',
-              style: AppTypography.pageTitle.copyWith(
-                fontSize: 28,
-                letterSpacing: 4,
+          // Main pill container
+          Container(
+            width: 88,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.backgroundAccent,
+              borderRadius: BorderRadius.circular(44),
+              border: Border.all(
+                color: AppColors.containerBorder.withValues(alpha: 0.5),
+                width: 1,
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          // Nav items
-          ...List.generate(_navItems.length, (index) {
-            final (icon, label) = _navItems[index];
-            final isSelected = _currentIndex == index;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _onDestinationSelected(index),
-                  borderRadius: BorderRadius.circular(16),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.purple.withValues(alpha: 0.25)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          icon,
+            child: Column(
+              children: List.generate(_navItems.length, (index) {
+                final (icon, label) = _navItems[index];
+                final isSelected = _currentIndex == index;
+                final contentColor = isSelected
+                    ? AppColors.white
+                    : const Color(0xFF6D678D);
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _onDestinationSelected(index),
+                      borderRadius: BorderRadius.circular(38),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        height: 64,
+                        decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.white
-                              : const Color(0xFF6D678D),
-                          size: 22,
+                              ? AppColors.purple.withValues(alpha: 0.25)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(38),
                         ),
-                        const SizedBox(width: 16),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppColors.white
-                                : const Color(0xFF6D678D),
-                            fontSize: 15,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                          ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, color: contentColor, size: 20),
+                            const SizedBox(height: 3),
+                            Text(
+                              label,
+                              style: TextStyle(
+                                color: contentColor,
+                                fontSize: 9,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            );
-          }),
+                );
+              }),
+            ),
+          ),
         ],
       ),
     );

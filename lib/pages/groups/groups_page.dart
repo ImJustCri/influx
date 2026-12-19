@@ -5,6 +5,7 @@ import 'package:influx/pages/groups/create_group.dart';
 import 'package:influx/pages/groups/group_detail_page.dart';
 import 'package:influx/widgets/app_container.dart';
 import 'package:influx/widgets/page_padding.dart';
+import 'package:influx/widgets/responsive_card_grid.dart';
 import '../../providers/groups/group_member_count_provider.dart';
 import '../../providers/groups/groups_provider.dart';
 import '../../theme.dart';
@@ -42,217 +43,210 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(groupsProvider);
-            ref.invalidate(groupMemberCountsProvider);
           },
           color: AppColors.purple,
           backgroundColor: AppColors.backgroundAccent,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(
-                    child: SettingsTile(
-                      icon: LucideIcons.plus,
-                      title: "Crea",
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const CreateGroupPage(),
-                          ),
-                        );
-                        ref.invalidate(groupsProvider);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: SettingsTile(
-                      icon: LucideIcons.door_open,
-                      title: "Entra",
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const EnterGroupPage(),
-                          ),
-                        );
-                        ref.invalidate(groupsProvider);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              groupsAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.all(24.0),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (error, stack) {
-                  debugPrint("Groups Provider Error: $error");
-                  return Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Center(
-                      child: Text(
-                        'Errore nel caricamento dei gruppi',
-                        style: AppTypography.containerBody,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: SettingsTile(
+                        icon: LucideIcons.plus,
+                        title: "Crea",
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const CreateGroupPage(),
+                            ),
+                          );
+                          ref.invalidate(groupsProvider);
+                        },
                       ),
                     ),
-                  );
-                },
-                data: (groups) {
-                  if (groups.isEmpty) {
-                    return const AppContainer(
-                      padding: EdgeInsets.all(48.0),
-                      child: Column(
-                        children: [
-                          Icon(LucideIcons.user_search, size: 32),
-                          SizedBox(height: 24),
-                          Text("Deserto totale...", style: AppTypography.containerTitle, textAlign: TextAlign.center),
-                          SizedBox(height: 4),
-                          Text("Dai un senso a questa schermata: crea un gruppo o entra in uno esistente.", style: AppTypography.containerBody, textAlign: TextAlign.center),
-                        ],
+                    Expanded(
+                      child: SettingsTile(
+                        icon: LucideIcons.door_open,
+                        title: "Entra",
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const EnterGroupPage(),
+                            ),
+                          );
+                          ref.invalidate(groupsProvider);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                groupsAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (error, stack) {
+                    debugPrint("Groups Provider Error: $error");
+                    return Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Center(
+                        child: Text(
+                          'Errore nel caricamento dei gruppi: $error',
+                          style: AppTypography.containerBody,
+                        ),
                       ),
                     );
-                  }
-
-                  final groupIds = groups.map((g) => g.id as String).toList();
-                  final countsAsync = ref.watch(groupMemberCountsProvider(groupIds));
-
-                  final memberCounts = countsAsync.maybeWhen(
-                    data: (counts) => counts,
-                    orElse: () => <String, int>{},
-                  );
-
-                  // Split groups based on status
-                  final activeGroups = groups.where((g) => g.status == 'active').toList();
-                  final creationGroups = groups.where((g) => g.status == 'creation').toList();
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (activeGroups.isNotEmpty) ...[
-                        AppContainer(
-                          padding: const EdgeInsets.all(0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
-                                child: Row(
-                                  spacing: 8,
-                                  children: [
-                                    Icon(LucideIcons.zap, size: 16),
-                                    Text(
-                                      'Attivi',
-                                      style: AppTypography.containerTitle,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              ...activeGroups.map((group) => _buildGroupTile(
-                                context,
-                                ref,
-                                group,
-                                userId,
-                                memberCounts[group.id] ?? 0,
-                              )),
-                            ],
-                          ),
+                  },
+                  data: (groups) {
+                    if (groups.isEmpty) {
+                      return const AppContainer(
+                        padding: EdgeInsets.all(48.0),
+                        child: Column(
+                          children: [
+                            Icon(LucideIcons.user_search, size: 32),
+                            SizedBox(height: 24),
+                            Text("Deserto totale...", style: AppTypography.containerTitle, textAlign: TextAlign.center),
+                            SizedBox(height: 4),
+                            Text("Dai un senso a questa schermata: crea un gruppo o entra in uno esistente.", style: AppTypography.containerBody, textAlign: TextAlign.center),
+                          ],
                         ),
-                        const SizedBox(height: 24),
-                      ],
+                      );
+                    }
 
-                      if (creationGroups.isNotEmpty) ...[
-                        AppContainer(
-                          padding: const EdgeInsets.all(0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
-                                child: Row(
-                                  spacing: 8,
-                                  children: [
-                                    Icon(LucideIcons.clock, size: 16),
-                                    Text(
-                                      'In attesa',
-                                      style: AppTypography.containerTitle,
-                                    ),
-                                  ],
+                    // Split groups based on status
+                    final activeGroups = groups.where((g) => g.status == 'active').toList();
+                    final creationGroups = groups.where((g) => g.status == 'creation').toList();
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (activeGroups.isNotEmpty) ...[
+                          AppContainer(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 16.0),
+                                  child: Row(
+                                    spacing: 8,
+                                    children: [
+                                      Icon(LucideIcons.zap, size: 16),
+                                      Text(
+                                        'Attivi',
+                                        style: AppTypography.containerTitle,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              ...creationGroups.map((group) => _buildGroupTile(
-                                context,
-                                ref,
-                                group,
-                                userId,
-                                memberCounts[group.id] ?? 0,
-                              )),
-                            ],
+                                ResponsiveCardGrid(
+                                  minCardWidth: 280,
+                                  children: activeGroups
+                                      .map((group) => _buildGroupTile(context, ref, group, userId))
+                                      .toList(),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
+                          const SizedBox(height: 24),
+                        ],
+
+                        if (creationGroups.isNotEmpty) ...[
+                          AppContainer(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 16.0),
+                                  child: Row(
+                                    spacing: 8,
+                                    children: [
+                                      Icon(LucideIcons.clock, size: 16),
+                                      Text(
+                                        'In attesa',
+                                        style: AppTypography.containerTitle,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                ResponsiveCardGrid(
+                                  minCardWidth: 280,
+                                  children: creationGroups
+                                      .map((group) => _buildGroupTile(context, ref, group, userId))
+                                      .toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                       ],
-                    ],
-                  );
-                },
-              ),
-            ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 
-  /// Build a group tile with pre-fetched member count.
-  Widget _buildGroupTile(
-    BuildContext context,
-    WidgetRef ref,
-    dynamic group,
-    String? userId,
-    int memberCount,
-  ) {
-    return GroupTile(
-      icon: LucideIcons.users,
-      title: group.name,
-      members: memberCount,
-      isUserGroupOwner: (group.creatorId == userId),
-      onTap: () async {
-        if (group.status == "active") {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => GroupDetailPage(
-                group: group,
-                isUserGroupOwner: (group.creatorId == userId),
-                currentUserId: userId!,
-                memberCount: memberCount,
-              ),
-            ),
-          );
-        } else {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => GroupNotStartedPage(
-                group: group,
-                isUserGroupOwner: (group.creatorId == userId),
-                memberCount: memberCount,
-              ),
-            ),
-          );
-        }
+  /// Build a group tile. Fetches member count per-group via Consumer.
+  Widget _buildGroupTile(BuildContext context, WidgetRef ref, dynamic group, String? userId) {
+    return Consumer(
+      builder: (context, ref, child) {
+        final countAsync = ref.watch(groupMemberCountProvider(group.id));
 
-        if (context.mounted) {
-          ref.invalidate(groupsProvider);
-          ref.invalidate(groupMemberCountsProvider);
-        }
+        final memberCount = countAsync.maybeWhen(
+          data: (count) => count,
+          orElse: () => 0,
+        );
+
+        return GroupTile(
+          icon: LucideIcons.users,
+          title: group.name,
+          members: memberCount,
+          isUserGroupOwner: (group.creatorId == userId),
+          onTap: () async {
+            if (group.status == "active") {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => GroupDetailPage(
+                    group: group,
+                    isUserGroupOwner: (group.creatorId == userId),
+                    currentUserId: userId!,
+                    memberCount: memberCount,
+                  ),
+                ),
+              );
+            } else {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => GroupNotStartedPage(
+                    group: group,
+                    isUserGroupOwner: (group.creatorId == userId),
+                    memberCount: memberCount,
+                  ),
+                ),
+              );
+            }
+
+            if (context.mounted) {
+              ref.invalidate(groupsProvider);
+            }
+          },
+        );
       },
     );
   }
