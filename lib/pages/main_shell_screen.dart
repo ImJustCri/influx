@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:influx/pages/expenses/add_expense_page.dart';
 import 'package:influx/pages/switch/switch_page.dart';
 import 'package:influx/widgets/bottom_nav/bottom_navbar.dart';
 import 'package:influx/widgets/smooth_page_route.dart';
+import '../../providers/profile_provider.dart';
 import 'expenses/expenses_page.dart';
 import 'groups/groups_page.dart';
 import 'home_page.dart';
 import '../widgets/global_background.dart';
 import '../theme.dart';
 
-class MainShellScreen extends StatefulWidget {
+class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
 
   @override
-  State<MainShellScreen> createState() => _MainShellScreenState();
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
 }
 
-class _MainShellScreenState extends State<MainShellScreen> {
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _pages = [
@@ -104,10 +106,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Floating sidebar
             _buildFloatingSidebar(),
             const SizedBox(width: 24),
-            // Main content
             Expanded(
               child: IndexedStack(
                 index: _currentIndex,
@@ -117,21 +117,18 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _onAddPressed,
-        backgroundColor: AppColors.purple,
-        child: const Icon(LucideIcons.plus, color: Colors.white, size: 28),
-      ),
     );
   }
 
-  /// Floating sidebar card matching the design system.
+  /// Floating sidebar card — fully rounded pill design.
   Widget _buildFloatingSidebar() {
+    final profileAsync = ref.watch(profileProvider);
+
     return Container(
       width: 260,
       decoration: BoxDecoration(
         color: AppColors.backgroundAccent,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(48),
         border: Border.all(
           color: AppColors.containerBorder.withValues(alpha: 0.5),
           width: 1,
@@ -141,36 +138,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // App logo
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF4CAF50), Color(0xFF625BA5)],
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  LucideIcons.trending_up,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'influx',
-                style: AppTypography.pageTitle.copyWith(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+          // App logo from assets
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Image.asset(
+              'assets/logo/logo.png',
+              height: 32,
+              fit: BoxFit.contain,
+            ),
           ),
-          const SizedBox(height: 32),
-          // Nav items
+          const SizedBox(height: 24),
+          // Nav items — pill-shaped
           ...List.generate(_navItems.length, (index) {
             final (icon, label) = _navItems[index];
             final isSelected = _currentIndex == index;
@@ -184,19 +162,19 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () => _onDestinationSelected(index),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(28),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: 18,
                       vertical: 14,
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppColors.purple.withValues(alpha: 0.3)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(28),
                     ),
                     child: Row(
                       children: [
@@ -219,45 +197,106 @@ class _MainShellScreenState extends State<MainShellScreen> {
               ),
             );
           }),
-          const Spacer(),
-          // Profile section at bottom
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.containerBackground,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.containerBorder.withValues(alpha: 0.5),
-                width: 1,
+          const SizedBox(height: 16),
+          // Add expense button — pill-shaped, prominent
+          Material(
+            color: AppColors.purple,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _onAddPressed,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(LucideIcons.plus, color: Colors.white, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Aggiungi spesa',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppColors.purple,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    LucideIcons.user,
-                    color: Colors.white,
-                    size: 18,
+          ),
+          const Spacer(),
+          // Profile section — pill-shaped with real name and pfp
+          profileAsync.maybeWhen(
+            data: (profile) {
+              final avatarUrl = profile?.avatarUrl;
+              final fullName = profile?.fullName;
+
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.containerBackground,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: AppColors.containerBorder.withValues(alpha: 0.5),
+                    width: 1,
                   ),
                 ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Nome profilo',
-                    style: TextStyle(
-                      color: AppColors.whiteDim,
-                      fontSize: 14,
+                child: Row(
+                  children: [
+                    // PFP — same pattern as HomeAppBar
+                    Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.purple,
+                          width: 2,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: AppColors.backgroundAccent,
+                        backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
+                            ? NetworkImage(avatarUrl)
+                            : null,
+                        child: avatarUrl == null || avatarUrl.isEmpty
+                            ? const Icon(
+                                LucideIcons.circle_user,
+                                color: AppColors.white,
+                                size: 18,
+                              )
+                            : null,
+                      ),
                     ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        fullName ?? 'utente',
+                        style: const TextStyle(
+                          color: AppColors.whiteDim,
+                          fontSize: 14,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              );
+            },
+            orElse: () => Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.containerBackground,
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: const Row(
+                children: [
+                  Icon(LucideIcons.circle_user, color: AppColors.white, size: 20),
+                  SizedBox(width: 12),
+                  Text('utente', style: TextStyle(color: AppColors.whiteDim)),
+                ],
+              ),
             ),
           ),
         ],
