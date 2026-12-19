@@ -13,11 +13,13 @@ import '../status_container.dart';
 class RecentExpensesSection extends StatefulWidget {
   final List<ExpenseData> expenses;
   final List<ExpenseData> recurringExpenses;
+  final bool isWide;
 
   const RecentExpensesSection({
     super.key,
     required this.expenses,
     required this.recurringExpenses,
+    this.isWide = false,
   });
 
   @override
@@ -50,9 +52,14 @@ class _RecentExpensesSectionState extends State<RecentExpensesSection> {
     // Limit only the non-recurring recent expenses
     final limitedExpenses = nonRecurringExpenses.take(_limit).toList();
     final groupedExpenses = _groupExpensesByDate(limitedExpenses);
-    final double cardWidth = recurringExpenses.length == 1
-        ? MediaQuery.of(context).size.width - 48
-        : MediaQuery.of(context).size.width - 96;
+
+    // On wide screens, use smaller fixed-width cards for recurring items
+    // instead of full-width carousel cards
+    final double cardWidth = widget.isWide
+        ? 280.0
+        : (recurringExpenses.length == 1
+            ? MediaQuery.of(context).size.width - 48
+            : MediaQuery.of(context).size.width - 96);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

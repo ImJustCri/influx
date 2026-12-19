@@ -23,12 +23,7 @@ class MainShellScreen extends ConsumerStatefulWidget {
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _pages = [
-    const HomePage(),
-    const SwitchPage(),
-    const ExpensesPage(),
-    const GroupsPage(),
-  ];
+  late final List<Widget> _pages;
 
   static const _navItems = [
     (LucideIcons.house, 'Home'),
@@ -36,6 +31,17 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     (LucideIcons.banknote, 'Spese'),
     (LucideIcons.users, 'Gruppi'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      const HomePage(showAppBar: true),
+      const SwitchPage(),
+      const ExpensesPage(),
+      const GroupsPage(),
+    ];
+  }
 
   void _onDestinationSelected(int index) {
     HapticFeedback.selectionClick();
@@ -99,6 +105,14 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   }
 
   Widget _buildDesktopLayout() {
+    // On desktop, hide the home page app bar since the sidebar has logo + profile
+    final desktopPages = [
+      const HomePage(showAppBar: false),
+      const SwitchPage(),
+      const ExpensesPage(),
+      const GroupsPage(),
+    ];
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Padding(
@@ -111,7 +125,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
             Expanded(
               child: IndexedStack(
                 index: _currentIndex,
-                children: _pages,
+                children: desktopPages,
               ),
             ),
           ],
@@ -125,7 +139,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final profileAsync = ref.watch(profileProvider);
 
     return Container(
-      width: 260,
+      width: 300,
       decoration: BoxDecoration(
         color: AppColors.backgroundAccent,
         borderRadius: BorderRadius.circular(48),
@@ -134,7 +148,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           width: 1,
         ),
       ),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -143,11 +157,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Image.asset(
               'assets/logo/logo.png',
-              height: 32,
+              height: 36,
               fit: BoxFit.contain,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           // Nav items — pill-shaped
           ...List.generate(_navItems.length, (index) {
             final (icon, label) = _navItems[index];
@@ -226,61 +240,72 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
             ),
           ),
           const Spacer(),
-          // Profile section — pill-shaped with real name and pfp
+          // Profile section — pill-shaped, clickable, real name + pfp
           profileAsync.maybeWhen(
             data: (profile) {
               final avatarUrl = profile?.avatarUrl;
               final fullName = profile?.fullName;
 
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.containerBackground,
+              return Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => Navigator.pushNamed(context, '/profile'),
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: AppColors.containerBorder.withValues(alpha: 0.5),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    // PFP — same pattern as HomeAppBar
-                    Container(
-                      padding: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.purple,
-                          width: 2,
-                        ),
-                      ),
-                      child: CircleAvatar(
-                        radius: 16,
-                        backgroundColor: AppColors.backgroundAccent,
-                        backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
-                            ? NetworkImage(avatarUrl)
-                            : null,
-                        child: avatarUrl == null || avatarUrl.isEmpty
-                            ? const Icon(
-                                LucideIcons.circle_user,
-                                color: AppColors.white,
-                                size: 18,
-                              )
-                            : null,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.containerBackground,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: AppColors.containerBorder.withValues(alpha: 0.5),
+                        width: 1,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        fullName ?? 'utente',
-                        style: const TextStyle(
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.purple,
+                              width: 2,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: AppColors.backgroundAccent,
+                            backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
+                                ? NetworkImage(avatarUrl)
+                                : null,
+                            child: avatarUrl == null || avatarUrl.isEmpty
+                                ? const Icon(
+                                    LucideIcons.circle_user,
+                                    color: AppColors.white,
+                                    size: 18,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            fullName ?? 'utente',
+                            style: const TextStyle(
+                              color: AppColors.whiteDim,
+                              fontSize: 14,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const Icon(
+                          LucideIcons.chevron_right,
                           color: AppColors.whiteDim,
-                          fontSize: 14,
+                          size: 16,
                         ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               );
             },
