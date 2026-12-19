@@ -1,49 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../theme.dart';
 
+/// A single tab label. The coloured selection pill is drawn by
+/// [TabNavigationBar], so this widget only handles content, taps and feedback.
 class TabButton extends StatelessWidget {
   final String label;
+  final IconData? icon;
   final bool isSelected;
-  final Color activeColor;
   final VoidCallback onTap;
 
   const TabButton({
     super.key,
     required this.label,
     required this.isSelected,
-    required this.activeColor,
     required this.onTap,
+    this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-        decoration: BoxDecoration(
-          color: isSelected ? activeColor : Colors.transparent,
+    final Color targetColor =
+    isSelected ? AppColors.white : AppColors.white.withValues(alpha: 0.6);
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(24),
-          border: isSelected
-              ? Border.all(
-            color: activeColor == const Color(0xFF4CAF50)
-                ? const Color(0xFF4CAF50)
-                : AppColors.containerBorder,
-            width: 1,
-          )
-              : null,
-        ),
-        child: AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 200),
-          style: AppTypography.containerTitle.copyWith(
-            color: isSelected
-                ? AppColors.white
-                : AppColors.white.withValues(alpha: 0.6),
+          splashColor: AppColors.white.withValues(alpha: 0.08),
+          highlightColor: Colors.transparent,
+          onTap: () {
+            if (!isSelected) HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: targetColor),
+              duration: const Duration(milliseconds: 250),
+              builder: (context, color, _) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 18, color: color),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.containerTitle.copyWith(
+                          fontSize: 15,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-          textAlign: TextAlign.center,
-          child: Text(label),
         ),
       ),
     );
