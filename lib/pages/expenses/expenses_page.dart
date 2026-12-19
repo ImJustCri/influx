@@ -59,54 +59,42 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 child: Text(error.toString()),
               ),
               data: (expenses) {
-                if (expenses.isEmpty) {
-                  return StatusContainer(
-                    icon: LucideIcons.book_search,
-                    title: "Niente da vedere qui",
-                    description: "Che ne dici di aggiungere una nuova spesa?",
-                  );
-                }
-
-                final double totalSpent = expenses.fold(
-                  0.0,
-                  (sum, item) => sum + item.numericAmount,
-                );
-
-                // Group expenses by categories
-                final Map<String, List<ExpenseData>> categories = {};
-                for (final expense in expenses) {
-                  categories.putIfAbsent(expense.categoryName, () => []).add(expense);
-                }
-
-                // Total per category, then sort so the biggest share comes first
-                final categoryTotals = categories.entries.map((entry) {
-                  final spent = entry.value.fold<double>(
-                    0.0,
-                    (sum, item) => sum + item.numericAmount,
-                  );
-                  return MapEntry(entry.value, spent);
-                }).toList()
-                  ..sort((a, b) => b.value.compareTo(a.value));
+                // Use the aggregation provider instead of computing in build()
+                final aggregation = ref.watch(expensesAggregationProvider(expenses));
+                final totalSpent = aggregation.totalSpent;
+                final categories = aggregation.byCategory;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // One comprehensive widget: total, count, change and chart
-                    userPeriodsAsync.when(
-                      data: (periods) {
-                        final List<double> chartValues = [];
+                    if (expenses.isEmpty)
+                      StatusContainer(
+                        icon: LucideIcons.book_search,
+                        title: "Niente da vedere qui",
+                        description: "Che ne dici di aggiungere una nuova spesa?",
+                      ),
 
-                        if (periods.isEmpty) {
-                          chartValues.add(totalSpent);
-                          chartValues.add(totalSpent);
-                        } else if (periods.length == 1) {
-                          chartValues.add(periods[0].spent);
-                          chartValues.add(totalSpent);
-                        } else {
-                          chartValues.add(periods[1].spent);
-                          chartValues.add(periods[0].spent);
-                          chartValues.add(totalSpent);
-                        }
+                    if (expenses.isNotEmpty) ...[
+                      userPeriodsAsync.when(
+                        data: (periods) {
+                          if (periods.isEmpty) {
+                            return StatusContainer(
+                              icon: LucideIcons.chart_column,
+                              title: "Troppo presto per fare i conti",
+                              description: "Per vedere quanto hai speso rispetto al periodo scorso, servono almeno due periodi registrati.",
+                            );
+                          }
+
+                          final List<double> chartValues = [];
+
+                          if (periods.length == 1) {
+                            chartValues.add(periods[0].spent);
+                            chartValues.add(totalSpent);
+                          } else {
+                            chartValues.add(periods[1].spent);
+                            chartValues.add(periods[0].spent);
+                            chartValues.add(totalSpent);
+                          }
 
                         return SimpleTrendChart(
                           values: chartValues,

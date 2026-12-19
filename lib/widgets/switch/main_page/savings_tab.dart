@@ -19,7 +19,7 @@ class SavingsTab extends StatelessWidget {
           title: "Carburante",
           description: "Trova i distributori più convenienti vicino a te",
           icon: LucideIcons.fuel,
-          color: const Color(0xFFFF9800),
+          color: const Color(0xFFFF7300),
           onTap: onFuelTap,
         ),
         const SizedBox(height: 12),
