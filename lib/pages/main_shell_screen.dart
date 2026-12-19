@@ -99,23 +99,23 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget _buildDesktopLayout() {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Row(
-        children: [
-          _buildSideNavPill(),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: IndexedStack(
-                  index: _currentIndex,
-                  children: _pages,
-                ),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Floating sidebar
+            _buildFloatingSidebar(),
+            const SizedBox(width: 24),
+            // Main content
+            Expanded(
+              child: IndexedStack(
+                index: _currentIndex,
+                children: _pages,
               ),
             ),
-          ),
-          const SizedBox(width: 16),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _onAddPressed,
@@ -125,72 +125,139 @@ class _MainShellScreenState extends State<MainShellScreen> {
     );
   }
 
-  /// Vertical pill navbar matching the bottom nav design system.
-  Widget _buildSideNavPill() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+  /// Floating sidebar card matching the design system.
+  Widget _buildFloatingSidebar() {
+    return Container(
+      width: 260,
+      decoration: BoxDecoration(
+        color: AppColors.backgroundAccent,
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(
+          color: AppColors.containerBorder.withValues(alpha: 0.5),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.all(20),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Main pill container
+          // App logo
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF4CAF50), Color(0xFF625BA5)],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  LucideIcons.trending_up,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'influx',
+                style: AppTypography.pageTitle.copyWith(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          // Nav items
+          ...List.generate(_navItems.length, (index) {
+            final (icon, label) = _navItems[index];
+            final isSelected = _currentIndex == index;
+            final contentColor = isSelected
+                ? AppColors.white
+                : const Color(0xFF6D678D);
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _onDestinationSelected(index),
+                  borderRadius: BorderRadius.circular(16),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.purple.withValues(alpha: 0.3)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(icon, color: contentColor, size: 20),
+                        const SizedBox(width: 14),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            color: contentColor,
+                            fontSize: 15,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+          const Spacer(),
+          // Profile section at bottom
           Container(
-            width: 88,
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundAccent,
-              borderRadius: BorderRadius.circular(44),
+              color: AppColors.containerBackground,
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: AppColors.containerBorder.withValues(alpha: 0.5),
                 width: 1,
               ),
             ),
-            child: Column(
-              children: List.generate(_navItems.length, (index) {
-                final (icon, label) = _navItems[index];
-                final isSelected = _currentIndex == index;
-                final contentColor = isSelected
-                    ? AppColors.white
-                    : const Color(0xFF6D678D);
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _onDestinationSelected(index),
-                      borderRadius: BorderRadius.circular(38),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOutCubic,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.purple.withValues(alpha: 0.25)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(38),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(icon, color: contentColor, size: 20),
-                            const SizedBox(height: 3),
-                            Text(
-                              label,
-                              style: TextStyle(
-                                color: contentColor,
-                                fontSize: 9,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.purple,
+                    shape: BoxShape.circle,
                   ),
-                );
-              }),
+                  child: const Icon(
+                    LucideIcons.user,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Nome profilo',
+                    style: TextStyle(
+                      color: AppColors.whiteDim,
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
