@@ -71,6 +71,7 @@ class InterfaceSettingsPage extends ConsumerWidget {
         centerTitle: true,
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -87,6 +87,7 @@ class GroupMemberEdit extends StatelessWidget {
         centerTitle: true,
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: SingleChildScrollView(
           child: Column(
             spacing: 24,

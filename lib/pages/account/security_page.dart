@@ -36,6 +36,7 @@ class SecurityPage extends StatelessWidget {
         ),
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: SingleChildScrollView(
           child: Column(
             spacing: 32,

@@ -115,6 +115,7 @@ class OtpState extends State<OtpPage> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: PagePadding(
+        constrainWidth: true,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

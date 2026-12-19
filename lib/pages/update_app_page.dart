@@ -36,6 +36,7 @@ class UpdateAppPage extends ConsumerWidget {
       body: SafeArea(
         child: SingleChildScrollView(
           child: PagePadding(
+            constrainWidth: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

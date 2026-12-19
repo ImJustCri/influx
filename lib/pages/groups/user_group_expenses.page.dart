@@ -56,6 +56,7 @@ class UserGroupExpensesPage extends ConsumerWidget {
       ),
       body: SingleChildScrollView(
         child: PagePadding(
+          constrainWidth: true,
           child: expensesAsync.when(
             data: (expenses) {
               // Separate recurring and non-recurring expenses

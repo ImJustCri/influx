@@ -122,6 +122,7 @@ class _CategoryExpensesPageState
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: PagePadding(
+            constrainWidth: true,
             child: expensesAsync.when(
               data: (expenses) {
                 if (expenses.isEmpty) {

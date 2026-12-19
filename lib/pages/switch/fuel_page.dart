@@ -151,6 +151,7 @@ class _FuelPageState extends ConsumerState<FuelPage> {
     return Scaffold(
       appBar: AppBar(),
       body: PagePadding(
+        constrainWidth: true,
         child: _isLoading
             ? const Center(
             child: FullPageLoading()

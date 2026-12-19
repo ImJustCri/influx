@@ -181,6 +181,7 @@ class _EnterGroupPageState extends ConsumerState<EnterGroupPage> {
       ),
       body: SingleChildScrollView(
         child: PagePadding(
+          constrainWidth: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

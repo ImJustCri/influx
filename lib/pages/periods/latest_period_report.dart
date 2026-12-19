@@ -44,6 +44,7 @@ class _LatestPeriodReportState extends ConsumerState<LatestPeriodReport> {
           ),
           physics: const AlwaysScrollableScrollPhysics(),
           child: PagePadding(
+            constrainWidth: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

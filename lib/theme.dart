@@ -259,6 +259,7 @@ class AppBreakpoints {
   static const double sidebarWidthWide = 320;
   static const double contentMaxWidth = 1400;
   static const double contentMaxWidthWide = 1600;
+  static const double secondaryPageMaxWidth = 840;
 
   static bool isMobile(double width) => width < mobile;
   static bool isTablet(double width) => width >= mobile && width < tablet;

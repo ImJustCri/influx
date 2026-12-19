@@ -57,6 +57,7 @@ class _GroupExpensesPageState extends ConsumerState<GroupExpensesPage> {
           ),
           physics: const AlwaysScrollableScrollPhysics(),
           child: PagePadding(
+            constrainWidth: true,
             child: expensesAsync.when(
               loading: () => const Center(
                 child: CircularProgressIndicator(),

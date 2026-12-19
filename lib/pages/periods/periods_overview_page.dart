@@ -40,6 +40,7 @@ class PeriodsOverviewPage extends ConsumerWidget {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: PagePadding(
+            constrainWidth: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -13,6 +13,7 @@ import '../../providers/groups/get_group_role_provider.dart';
 import '../../providers/groups/group_members_provider.dart';
 import '../../providers/periods/group_period_providers.dart';
 import '../../theme.dart';
+import '../../widgets/constrained_page.dart';
 import '../../widgets/expenses/all_expenses_page.dart';
 import '../../widgets/group/group_budget_card.dart';
 import '../../widgets/group/members_expense_list.dart';
@@ -94,11 +95,12 @@ class GroupDetailPage extends ConsumerWidget {
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: ConstrainedPage(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -212,7 +214,8 @@ class GroupDetailPage extends ConsumerWidget {
                     ],
                   ),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

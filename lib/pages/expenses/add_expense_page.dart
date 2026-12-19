@@ -232,6 +232,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         ),
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: Column(
           children: [
             Expanded(

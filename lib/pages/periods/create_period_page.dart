@@ -115,6 +115,7 @@ class _CreatePeriodPageState extends State<CreatePeriodPage> {
       appBar: AppBar(
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
