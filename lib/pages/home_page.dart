@@ -12,7 +12,9 @@ import '../widgets/home/recent_expenses_section.dart';
 import '../widgets/status_container.dart';
 
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key});
+  final bool showAppBar;
+
+  const HomePage({super.key, this.showAppBar = true});
 
   @override
   ConsumerState<HomePage> createState() => HomePageState();
@@ -20,8 +22,6 @@ class HomePage extends ConsumerStatefulWidget {
 
 class HomePageState extends ConsumerState<HomePage>
     with SingleTickerProviderStateMixin {
-  // Single shared controller drives every section's entrance
-  // this is what makes the stagger actually staggered.
   late final AnimationController _controller;
   int _refreshKey = 0;
 
@@ -111,17 +111,19 @@ class HomePageState extends ConsumerState<HomePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildAnimatedSection(
-                  key: ValueKey('app_bar_$_refreshKey'),
-                  start: 0.0,
-                  end: 0.55,
-                  child: const HomeAppBar(),
-                ),
+                if (widget.showAppBar)
+                  _buildAnimatedSection(
+                    key: ValueKey('app_bar_$_refreshKey'),
+                    start: 0.0,
+                    end: 0.55,
+                    child: const HomeAppBar(),
+                  ),
                 PagePadding(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildAnimatedSection(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 700;
+
+                      final budgetCard = _buildAnimatedSection(
                         key: ValueKey('budget_card_$_refreshKey'),
                         start: 0.15,
                         end: 0.7,
@@ -131,9 +133,9 @@ class HomePageState extends ConsumerState<HomePage>
                             orElse: () => 0.0,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      _buildAnimatedSection(
+                      );
+
+                      final expensesSection = _buildAnimatedSection(
                         key: ValueKey('expenses_section_$_refreshKey'),
                         start: 0.3,
                         end: 1.0,
@@ -157,7 +159,7 @@ class HomePageState extends ConsumerState<HomePage>
                             ),
                             data: (expenses) {
                               final List<ExpenseData> recurringExpenses =
-                              recurringExpensesAsync.maybeWhen(
+                                  recurringExpensesAsync.maybeWhen(
                                 data: (recurring) => recurring,
                                 orElse: () => [],
                               );
@@ -166,6 +168,7 @@ class HomePageState extends ConsumerState<HomePage>
                                 key: ValueKey('recent_expenses_$_refreshKey'),
                                 expenses: expenses,
                                 recurringExpenses: recurringExpenses,
+                                isWide: isWide,
                               );
                             },
                             error: (error, stack) => Text(
@@ -174,8 +177,36 @@ class HomePageState extends ConsumerState<HomePage>
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      );
+
+                      if (isWide) {
+                        // Two-column grid on wide screens
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 1,
+                              child: budgetCard,
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 2,
+                              child: expensesSection,
+                            ),
+                          ],
+                        );
+                      }
+
+                      // Single column on narrow screens
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          budgetCard,
+                          const SizedBox(height: 24),
+                          expensesSection,
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
