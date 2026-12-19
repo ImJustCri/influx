@@ -1,6 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Batch provider: fetches member counts for all given group IDs in a single query.
+/// Returns a Map<groupId, count>.
+final groupMemberCountsProvider = FutureProvider.family<Map<String, int>, List<String>>(
+  (ref, groupIds) async {
+    if (groupIds.isEmpty) return {};
+
+    final response = await Supabase.instance.client
+        .from('profile_group')
+        .select('group_id')
+        .in_('group_id', groupIds);
+
+    final counts = <String, int>{};
+    for (final row in response as List) {
+      final groupId = row['group_id'] as String;
+      counts[groupId] = (counts[groupId] ?? 0) + 1;
+    }
+
+    // Ensure all requested groupIds have an entry (0 if no members)
+    for (final id in groupIds) {
+      counts.putIfAbsent(id, () => 0);
+    }
+
+    return counts;
+  },
+);
+
+/// Legacy single-group provider, kept for backward compatibility.
+/// Prefer groupMemberCountsProvider for batch scenarios.
 final groupMemberCountProvider = FutureProvider.family<int, String>((ref, groupId) async {
   final count = await Supabase.instance.client
       .from('profile_group')

@@ -31,99 +31,108 @@ class InitialPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Watch all independent providers upfront so they fetch in parallel.
     final packageInfoAsync = ref.watch(packageInfoProvider);
     final latestVersionAsync = ref.watch(latestAppVersionProvider);
+    final activePeriodAsync = ref.watch(activeUserPeriodProvider);
+    final allPeriodsAsync = ref.watch(allUserPeriodsProvider);
 
-    return packageInfoAsync.when(
-      data: (packageInfo) {
-        final currentVersion = packageInfo.version;
+    // Combine loading/error states: show loader if any critical provider is loading.
+    final isLoading = packageInfoAsync.isLoading ||
+        latestVersionAsync.isLoading ||
+        activePeriodAsync.isLoading ||
+        allPeriodsAsync.isLoading;
 
-        return latestVersionAsync.when(
-          data: (latestVersion) {
-            if (latestVersion != null &&
-                latestVersion.versionCode != currentVersion) {
-              return UpdateAppPage(appVersion: latestVersion);
-            }
+    if (isLoading) {
+      return const PulsingLogoLoadingScreen();
+    }
 
-            final session = Supabase.instance.client.auth.currentSession;
-            if (session == null) {
-              return const LoginPage();
-            }
+    // Check for errors
+    if (packageInfoAsync.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Text('Errore nel recupero info pacchetto: ${packageInfoAsync.error}'),
+        ),
+      );
+    }
+    if (latestVersionAsync.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Text('Errore nel controllo della versione dell\'app: ${latestVersionAsync.error}'),
+        ),
+      );
+    }
+    if (activePeriodAsync.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Text('Errore nel caricamento del periodo attivo: ${activePeriodAsync.error}'),
+        ),
+      );
+    }
+    if (allPeriodsAsync.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Text('Errore nel caricamento dei periodi: ${allPeriodsAsync.error}'),
+        ),
+      );
+    }
 
-            final activePeriodAsync = ref.watch(activeUserPeriodProvider);
-            final allPeriodsAsync = ref.watch(allUserPeriodsProvider);
+    final packageInfo = packageInfoAsync.value!;
+    final latestVersion = latestVersionAsync.value;
+    final activePeriod = activePeriodAsync.value;
+    final allPeriods = allPeriodsAsync.value!;
 
-            return activePeriodAsync.when(
-              data: (activePeriod) {
-                if (activePeriod != null) {
-                  final now = DateTime.now();
-                  final isPeriodEnded = now.isAfter(activePeriod.endDate) ||
-                      now.isAtSameMomentAs(activePeriod.endDate);
+    final currentVersion = packageInfo.version;
 
-                  if (isPeriodEnded) {
-                    final totalExpensesAsync = ref.watch(totalExpensesProvider);
+    // Version check
+    if (latestVersion != null && latestVersion.versionCode != currentVersion) {
+      return UpdateAppPage(appVersion: latestVersion);
+    }
 
-                    return totalExpensesAsync.when(
-                      data: (totalSpent) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _deactivatePeriod(
-                            ref,
-                            activePeriod.id,
-                            (totalSpent as num).toDouble(),
-                          );
-                        });
+    // Auth check
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) {
+      return const LoginPage();
+    }
 
-                        return const PeriodEndedPage();
-                      },
-                      loading: () => const PulsingLogoLoadingScreen(),
-                      error: (error, stack) => Scaffold(
-                        body: Center(
-                          child: Text('Errore nel calcolo delle spese totali: $error'),
-                        ),
-                      ),
-                    );
-                  }
+    // Period logic
+    if (activePeriod != null) {
+      final now = DateTime.now();
+      final isPeriodEnded = now.isAfter(activePeriod.endDate) ||
+          now.isAtSameMomentAs(activePeriod.endDate);
 
-                  return const MainShellScreen();
-                }
+      if (isPeriodEnded) {
+        // Only watch totalExpenses when needed (period ended)
+        final totalExpensesAsync = ref.watch(totalExpensesProvider);
 
-                return allPeriodsAsync.when(
-                  data: (periods) {
-                    if (periods.isEmpty) {
-                      return const CreatePeriodPage();
-                    }
-                    return const PeriodEndedPage();
-                  },
-                  loading: () => const PulsingLogoLoadingScreen(),
-                  error: (error, stack) => Scaffold(
-                    body: Center(
-                      child: Text('Errore nel caricamento dei periodi: $error'),
-                    ),
-                  ),
-                );
-              },
-              loading: () => const PulsingLogoLoadingScreen(),
-              error: (error, stack) => Scaffold(
-                body: Center(
-                  child: Text('Errore nel caricamento del periodo attivo: $error'),
-                ),
-              ),
-            );
+        return totalExpensesAsync.when(
+          data: (totalSpent) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _deactivatePeriod(
+                ref,
+                activePeriod.id,
+                (totalSpent as num).toDouble(),
+              );
+            });
+
+            return const PeriodEndedPage();
           },
           loading: () => const PulsingLogoLoadingScreen(),
           error: (error, stack) => Scaffold(
             body: Center(
-              child: Text('Errore nel controllo della versione dell\'app: $error'),
+              child: Text('Errore nel calcolo delle spese totali: $error'),
             ),
           ),
         );
-      },
-      loading: () => const PulsingLogoLoadingScreen(),
-      error: (error, stack) => Scaffold(
-        body: Center(
-          child: Text('Errore nel recupero info pacchetto: $error'),
-        ),
-      ),
-    );
+      }
+
+      return const MainShellScreen();
+    }
+
+    // No active period
+    if (allPeriods.isEmpty) {
+      return const CreatePeriodPage();
+    }
+    return const PeriodEndedPage();
   }
 }

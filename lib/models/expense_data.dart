@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 class ExpenseData {
   final String id;
   final String categoryId;
@@ -12,9 +14,17 @@ class ExpenseData {
   final String? groupName;
   final bool isRecurring;
 
+  // Cached parsed color to avoid repeated parsing on every widget build
+  Color? _parsedColor;
+
+  Color get parsedColor {
+    _parsedColor ??= Color(int.parse(categoryColor, radix: 16));
+    return _parsedColor!;
+  }
+
   double get numericAmount => amount;
 
-  const ExpenseData({
+  ExpenseData({
     required this.id,
     required this.categoryId,
     required this.categoryIcon,

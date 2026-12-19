@@ -107,7 +107,7 @@ class _CategoryExpensesPageState
         ref.invalidate(
             fetchInactivePeriodExpensesByCategory(widget.categoryId));
       } else {
-        ref.invalidate(fetchExpensesByCategory(widget.categoryId));
+        ref.invalidate(activePeriodExpensesProvider);
       }
     }
 

@@ -4,7 +4,7 @@ import '../../providers/expenses/profile_group_expense_sum_profile.dart';
 import 'group_member_expense_tile.dart';
 import '../../models/group_member.dart';
 
-class MembersExpenseList extends StatelessWidget {
+class MembersExpenseList extends ConsumerWidget {
   final List<GroupMember> members;
   final String groupId;
   final double perCapitaBudget;
@@ -21,41 +21,48 @@ class MembersExpenseList extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: members.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 0),
-      itemBuilder: (context, index) {
-        final member = members[index];
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileIds = members.map((m) => m.id).toList();
+    final sumsAsync = ref.watch(
+      profileGroupExpenseSumsProvider((
+        groupId: groupId,
+        profileIds: profileIds,
+      )),
+    );
 
-        return Consumer(
-          builder: (context, ref, child) {
-            final expenseAsync = ref.watch(
-              profileGroupExpenseSumProvider((
-                profileId: member.id,
-                groupId: groupId,
-              )),
-            );
+    final sums = sumsAsync.maybeWhen(
+      data: (s) => s,
+      orElse: () => <String, double>{},
+    );
 
-            final double? totalExpense = expenseAsync.value;
+    // Use Column instead of ListView since group member lists are small.
+    // This avoids shrinkWrap + NeverScrollableScrollPhysics inside a ScrollView.
+    return Column(
+      children: [
+        for (var i = 0; i < members.length; i++) ...[
+          if (i > 0) const SizedBox(height: 0),
+          _buildMemberTile(members[i], sums),
+        ],
+      ],
+    );
+  }
 
-            return GroupMemberExpenseTile(
-              groupId: groupId,
-              memberId: member.id,
-              memberName: member.name,
-              amount: totalExpense ?? 0,
-              avatarImageUrl: member.avatarImageUrl,
-              progressValue: totalExpense != null ? totalExpense / perCapitaBudget : 0,
-              backgroundColor: member.backgroundColor,
-              valueColor: member.valueColor,
-              groupName: groupName,
-              isCurrentUserGroupAdmin: isCurrentUserGroupAdmin,
-            );
-          },
-        );
-      },
+  Widget _buildMemberTile(GroupMember member, Map<String, double> sums) {
+    final totalExpense = sums[member.id];
+
+    return GroupMemberExpenseTile(
+      groupId: groupId,
+      memberId: member.id,
+      memberName: member.name,
+      amount: totalExpense ?? 0,
+      avatarImageUrl: member.avatarImageUrl,
+      progressValue: totalExpense != null && perCapitaBudget > 0
+          ? totalExpense / perCapitaBudget
+          : 0,
+      backgroundColor: member.backgroundColor,
+      valueColor: member.valueColor,
+      groupName: groupName,
+      isCurrentUserGroupAdmin: isCurrentUserGroupAdmin,
     );
   }
 }
