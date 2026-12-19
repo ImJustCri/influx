@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:influx/widgets/app_container.dart';
 import 'package:influx/widgets/expenses/all_expenses_page.dart';
 import 'package:influx/widgets/page_padding.dart';
 import 'package:influx/widgets/settings_tile.dart';
@@ -11,7 +10,6 @@ import '../../models/expense_data.dart';
 import '../../providers/periods/user_period_providers.dart';
 import '../../theme.dart';
 import 'package:influx/providers/expenses/expenses_provider.dart';
-import '../../widgets/charts/category_donut_chart.dart';
 import '../../widgets/charts/simple_trend_chart.dart';
 import '../../widgets/expenses/expense_category_bar.dart';
 import '../../widgets/status_container.dart';
@@ -87,16 +85,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 }).toList()
                   ..sort((a, b) => b.value.compareTo(a.value));
 
-                // Convert to donut chart data
-                final donutData = categoryTotals.map((entry) {
-                  final categoryInfo = entry.key;
-                  return CategoryDonutData(
-                    label: categoryInfo.categoryName,
-                    amount: entry.value,
-                    color: Color(int.parse(categoryInfo.categoryColor, radix: 16)),
-                  );
-                }).toList();
-
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -143,18 +131,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       ),
 
                       const SizedBox(height: 24),
-
-                      // Category breakdown donut chart
-                      if (donutData.length >= 2)
-                        AppContainer(
-                          padding: const EdgeInsets.all(8),
-                          child: CategoryDonutChart(
-                            data: donutData,
-                            totalSpent: totalSpent,
-                          ),
-                        ),
-
-                      if (donutData.length >= 2) const SizedBox(height: 24),
 
                       SettingsTile(
                         icon: LucideIcons.list_collapse,
