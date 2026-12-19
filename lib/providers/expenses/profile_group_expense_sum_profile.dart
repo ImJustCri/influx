@@ -26,22 +26,23 @@ final profileGroupExpenseSumsProvider = FutureProvider.family<
   final String createdAt = periodResponse['created_at'];
   final String endDate = periodResponse['endDate'];
 
-  // 2. Fetch all expenses for all profiles in one query
+  // 2. Fetch all expenses for this group in the period, then filter by profileId in Dart.
+  // Avoids .in_() which is not available in postgrest 2.8.0.
   final List<dynamic> response = await supabase
       .from('expense')
       .select('profile_id, amount')
       .eq('group_id', params.groupId)
-      .in_('profile_id', params.profileIds)
       .gte('created_at', createdAt)
       .lte('created_at', endDate);
 
-  // 3. Sum per profile in Dart
+  // 3. Sum per profile in Dart, only for requested profileIds
   final sums = <String, double>{
     for (final id in params.profileIds) id: 0.0,
   };
 
   for (final row in response) {
     final profileId = row['profile_id'] as String;
+    if (!sums.containsKey(profileId)) continue;
     final amount = (row['amount'] as num?)?.toDouble() ?? 0.0;
     sums[profileId] = (sums[profileId] ?? 0.0) + amount;
   }

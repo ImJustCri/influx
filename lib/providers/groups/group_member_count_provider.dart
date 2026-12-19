@@ -7,15 +7,18 @@ final groupMemberCountsProvider = FutureProvider.family<Map<String, int>, List<S
   (ref, groupIds) async {
     if (groupIds.isEmpty) return {};
 
+    // Fetch all profile_group rows, then filter and count in Dart.
+    // Avoids .in_() which is not available in postgrest 2.8.0.
     final response = await Supabase.instance.client
         .from('profile_group')
-        .select('group_id')
-        .in_('group_id', groupIds);
+        .select('group_id');
 
     final counts = <String, int>{};
     for (final row in response as List) {
       final groupId = row['group_id'] as String;
-      counts[groupId] = (counts[groupId] ?? 0) + 1;
+      if (groupIds.contains(groupId)) {
+        counts[groupId] = (counts[groupId] ?? 0) + 1;
+      }
     }
 
     // Ensure all requested groupIds have an entry (0 if no members)
