@@ -9,7 +9,6 @@ import '../models/expense_data.dart';
 import '../providers/expenses/total_expenses_provider.dart';
 import '../widgets/home/budget_card.dart';
 import '../widgets/home/recent_expenses_section.dart';
-import '../widgets/status_container.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
