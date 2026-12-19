@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:influx/widgets/expenses/all_expenses_page.dart';
 import 'package:influx/widgets/page_padding.dart';
 import 'package:influx/widgets/settings_tile.dart';
+import '../../models/expense_data.dart';
 import '../../providers/periods/user_period_providers.dart';
 import '../../theme.dart';
 import 'package:influx/providers/expenses/expenses_provider.dart';
@@ -15,10 +16,10 @@ class ExpensesPage extends ConsumerStatefulWidget {
   const ExpensesPage({super.key});
 
   @override
-  ConsumerState<ExpensesPage> createState() => ExpensensState();
+  ConsumerState<ExpensesPage> createState() => _ExpensesPageState();
 }
 
-class ExpensensState extends ConsumerState<ExpensesPage> {
+class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   @override
   Widget build(BuildContext context) {
     final expensesAsync = ref.watch(fetchExpenses);
@@ -58,98 +59,101 @@ class ExpensensState extends ConsumerState<ExpensesPage> {
                 child: Text(error.toString()),
               ),
               data: (expenses) {
-                // Use the aggregation provider instead of computing in build()
-                final aggregation = ref.watch(expensesAggregationProvider(expenses));
-                final totalSpent = aggregation.totalSpent;
-                final categories = aggregation.byCategory;
+                if (expenses.isEmpty) {
+                  return StatusContainer(
+                    icon: LucideIcons.book_search,
+                    title: "Niente da vedere qui",
+                    description: "Che ne dici di aggiungere una nuova spesa?",
+                  );
+                }
+
+                final double totalSpent = expenses.fold(
+                  0.0,
+                  (sum, item) => sum + item.numericAmount,
+                );
+
+                // Group expenses by categories
+                final Map<String, List<ExpenseData>> categories = {};
+                for (final expense in expenses) {
+                  categories.putIfAbsent(expense.categoryName, () => []).add(expense);
+                }
+
+                // Total per category, then sort so the biggest share comes first
+                final categoryTotals = categories.entries.map((entry) {
+                  final spent = entry.value.fold<double>(
+                    0.0,
+                    (sum, item) => sum + item.numericAmount,
+                  );
+                  return MapEntry(entry.value, spent);
+                }).toList()
+                  ..sort((a, b) => b.value.compareTo(a.value));
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (expenses.isEmpty)
-                      StatusContainer(
-                        icon: LucideIcons.book_search,
-                        title: "Niente da vedere qui",
-                        description: "Che ne dici di aggiungere una nuova spesa?",
+                    // One comprehensive widget: total, count, change and chart
+                    userPeriodsAsync.when(
+                      data: (periods) {
+                        final List<double> chartValues = [];
+
+                        if (periods.isEmpty) {
+                          chartValues.add(totalSpent);
+                          chartValues.add(totalSpent);
+                        } else if (periods.length == 1) {
+                          chartValues.add(periods[0].spent);
+                          chartValues.add(totalSpent);
+                        } else {
+                          chartValues.add(periods[1].spent);
+                          chartValues.add(periods[0].spent);
+                          chartValues.add(totalSpent);
+                        }
+
+                        return SimpleTrendChart(
+                          values: chartValues,
+                          expensesCount: expenses.length,
+                        );
+                      },
+                      loading: () => const SizedBox(
+                        height: 150,
+                        child: Center(child: CircularProgressIndicator()),
                       ),
-
-                    if (expenses.isNotEmpty) ...[
-                      userPeriodsAsync.when(
-                        data: (periods) {
-                          if (periods.isEmpty) {
-                            return StatusContainer(
-                              icon: LucideIcons.chart_column,
-                              title: "Troppo presto per fare i conti",
-                              description: "Per vedere quanto hai speso rispetto al periodo scorso, servono almeno due periodi registrati.",
-                            );
-                          }
-
-                          final List<double> chartValues = [];
-
-                          if (periods.length == 1) {
-                            chartValues.add(periods[0].spent);
-                            chartValues.add(totalSpent);
-                          } else {
-                            chartValues.add(periods[1].spent);
-                            chartValues.add(periods[0].spent);
-                            chartValues.add(totalSpent);
-                          }
-
-                          return SimpleTrendChart(
-                            values: chartValues,
-                          );
-                        },
-                        loading: () => const SizedBox(
-                          height: 150,
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
-                        error: (_, _) => StatusContainer(
-                          icon: LucideIcons.cross,
-                          title: "Errore",
-                          description: "Qualcosa non è andato a buon fine durante il caricamento",
-                        )
+                      error: (_, _) => StatusContainer(
+                        icon: LucideIcons.cross,
+                        title: "Errore",
+                        description: "Qualcosa non è andato a buon fine durante il caricamento",
                       ),
+                    ),
 
-                      const SizedBox(height: 24),
-                      SettingsTile(
-                        icon: LucideIcons.list_collapse,
-                        title: "Vedi tutte le spese del periodo",
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const AllExpensesPage(isGroupView: false),
-                            ),
-                          );
-                        },
-                      ),
+                    const SizedBox(height: 24),
+                    SettingsTile(
+                      icon: LucideIcons.list_collapse,
+                      title: "Vedi tutte le spese del periodo",
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AllExpensesPage(isGroupView: false),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 32),
+                    Column(
+                      spacing: 16,
+                      children: categoryTotals.map((entry) {
+                        final categoryInfo = entry.key.first;
+                        final double categorySpent = entry.value;
 
-                      const SizedBox(height: 24),
-                      Column(
-                        spacing: 16,
-                        children: categories.entries.map(
-                              (entry) {
-                            final categoryExpenses = entry.value;
-                            final categoryInfo = categoryExpenses.first;
-                            final double categorySpent = categoryExpenses.fold(
-                              0.0,
-                                  (sum, item) => sum + item.numericAmount,
-                            );
-
-                            return ExpenseCategoryBar(
-                              categoryName: categoryInfo.categoryName,
-                              categoryIcon: categoryInfo.categoryIcon,
-                              categoryColor: categoryInfo.categoryColor,
-                              amount: categorySpent,
-                              percentage: totalSpent == 0
-                                  ? 0
-                                  : categorySpent / totalSpent,
-                              categoryId: categoryInfo.categoryId,
-                            );
-                          },
-                        ).toList(),
-                      ),
-                    ],
+                        return ExpenseCategoryBar(
+                          categoryName: categoryInfo.categoryName,
+                          categoryIcon: categoryInfo.categoryIcon,
+                          categoryColor: categoryInfo.categoryColor,
+                          amount: categorySpent,
+                          percentage: totalSpent == 0 ? 0 : categorySpent / totalSpent,
+                          categoryId: categoryInfo.categoryId,
+                        );
+                      }).toList(),
+                    ),
                   ],
                 );
               },

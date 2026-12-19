@@ -9,11 +9,13 @@ import '../app_container.dart';
 class SimpleTrendChart extends StatelessWidget {
   final List<double> values;
   final String title;
+  final int? expensesCount;
 
   const SimpleTrendChart({
     super.key,
     required this.values,
     this.title = "Spesi in questo periodo",
+    this.expensesCount,
   }) : assert(
   values.length >= 2 && values.length <= 3,
   'I valori devono essere 2 o 3.',
@@ -60,9 +62,21 @@ class SimpleTrendChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: AppTypography.containerBody,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.containerBody,
+                ),
+                if (expensesCount != null)
+                  Text(
+                    '$expensesCount spese',
+                    style: AppTypography.containerBody.copyWith(
+                      color: AppColors.whiteDim,
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
