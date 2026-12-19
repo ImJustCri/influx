@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:influx/pages/expenses/add_expense_page.dart';
 import 'package:influx/pages/switch/switch_page.dart';
 import 'package:influx/widgets/bottom_nav/bottom_navbar.dart';
+import 'package:influx/widgets/smooth_page_route.dart';
 import 'expenses/expenses_page.dart';
 import 'groups/groups_page.dart';
 import 'home_page.dart';
@@ -59,7 +60,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   _currentIndex = index;
                 });
               }, onAddPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => AddExpensePage()));
+                Navigator.of(context).pushSmooth(AddExpensePage());
             },
             ),
           ),

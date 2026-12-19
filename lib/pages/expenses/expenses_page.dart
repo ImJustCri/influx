@@ -6,6 +6,7 @@ import 'package:influx/widgets/expenses/all_expenses_page.dart';
 import 'package:influx/widgets/page_padding.dart';
 import 'package:influx/widgets/settings_tile.dart';
 import 'package:influx/widgets/skeleton_loader.dart';
+import 'package:influx/widgets/smooth_page_route.dart';
 import '../../models/expense_data.dart';
 import '../../providers/periods/user_period_providers.dart';
 import '../../theme.dart';
@@ -160,11 +161,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       icon: LucideIcons.list_collapse,
                       title: "Vedi tutte le spese del periodo",
                       onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AllExpensesPage(isGroupView: false),
-                          ),
+                        Navigator.of(context).pushSmooth(
+                          const AllExpensesPage(isGroupView: false),
                         );
                       },
                     ),
