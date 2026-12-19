@@ -314,6 +314,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
         centerTitle: true,
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,

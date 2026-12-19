@@ -220,6 +220,7 @@ class _GroceriesPageState extends State<GroceriesPage> {
         foregroundColor: Colors.white,
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: _buildSearchView(),
       ),
     );

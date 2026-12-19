@@ -20,6 +20,7 @@ class PeriodEndedPage extends ConsumerWidget {
       ),
       body: SingleChildScrollView(
         child: PagePadding(
+          constrainWidth: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

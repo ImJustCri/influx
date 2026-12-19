@@ -72,6 +72,7 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               PagePadding(
+                constrainWidth: true,
                 child: Column(
                   spacing: 24,
                   children: [

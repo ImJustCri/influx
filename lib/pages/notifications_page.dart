@@ -12,6 +12,7 @@ class NotificationsPage extends StatelessWidget {
       extendBodyBehindAppBar: true,
       appBar: AppBar(),
       body: PagePadding(
+        constrainWidth: true,
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

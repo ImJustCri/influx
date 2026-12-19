@@ -11,6 +11,7 @@ import '../../../providers/expenses/total_expenses_provider.dart';
 import '../../../providers/groups/groups_provider.dart';
 import '../../../providers/periods/group_period_providers.dart';
 import '../../../theme.dart';
+import '../../../widgets/constrained_page.dart';
 import '../../../widgets/group/member_tile_admin_view.dart';
 
 class GroupAdminSettings extends ConsumerStatefulWidget {
@@ -50,11 +51,12 @@ class _GroupAdminSettingsState extends ConsumerState<GroupAdminSettings> {
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: ConstrainedPage(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -238,6 +240,7 @@ class _GroupAdminSettingsState extends ConsumerState<GroupAdminSettings> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -69,6 +69,7 @@ class PermissionsPage extends StatelessWidget {
         elevation: 0,
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: SafeArea(
           child: Column(
             spacing: 24,

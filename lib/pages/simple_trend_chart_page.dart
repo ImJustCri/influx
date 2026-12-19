@@ -60,6 +60,7 @@ class SimpleTrendChartPage extends StatelessWidget {
         ),
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

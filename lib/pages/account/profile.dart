@@ -59,6 +59,7 @@ class ProfilePage extends ConsumerWidget {
         data: (userProfile) {
           if (userProfile == null) {
             return const PagePadding(
+              constrainWidth: true,
               child: Center(
                 child: Text("Profilo non trovato"),
               ),
@@ -78,6 +79,7 @@ class ProfilePage extends ConsumerWidget {
 
   Widget _buildLoadingScreen(BuildContext context) {
     return PagePadding(
+      constrainWidth: true,
       child: Center(
         child: FullPageLoading(
           title: "Caricamento profilo...",
@@ -88,6 +90,7 @@ class ProfilePage extends ConsumerWidget {
 
   Widget _buildErrorScreen(BuildContext context, Object error) {
     return PagePadding(
+      constrainWidth: true,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 24,
@@ -124,6 +127,7 @@ class ProfilePage extends ConsumerWidget {
     final displayedEmail = hideSensitiveInfo ? _obscureEmail(rawEmail) : rawEmail;
 
     return PagePadding(
+      constrainWidth: true,
       child: Column(
         spacing: 48,
         children: [

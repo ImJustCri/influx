@@ -116,6 +116,7 @@ class _CreateGroupPageState extends ConsumerState<CreateGroupPage> {
       ),
       body: SingleChildScrollView(
         child: PagePadding(
+          constrainWidth: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

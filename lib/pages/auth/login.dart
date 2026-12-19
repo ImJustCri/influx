@@ -25,6 +25,7 @@ class LoginPage extends StatefulWidget {
       return Scaffold(
         resizeToAvoidBottomInset: false,
         body: PagePadding(
+          constrainWidth: true,
           child: Stack(
             children: [
               Positioned(

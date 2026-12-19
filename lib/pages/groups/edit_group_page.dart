@@ -168,6 +168,7 @@ class _EditGroupPageState extends ConsumerState<EditGroupPage> {
       ),
       body: SingleChildScrollView(
         child: PagePadding(
+          constrainWidth: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

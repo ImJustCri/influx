@@ -6,6 +6,7 @@ import 'package:influx/global.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../../widgets/app_container.dart';
+import '../../widgets/page_padding.dart';
 import '../../widgets/expenses/expense_type_helpers.dart';
 
 class ExpenseDetailPage extends StatelessWidget {
@@ -148,8 +149,8 @@ class ExpenseDetailPage extends StatelessWidget {
         centerTitle: false,
       ),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: PagePadding(
+          constrainWidth: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

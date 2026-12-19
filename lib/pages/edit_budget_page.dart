@@ -171,6 +171,7 @@ class _EditBudgetPageState extends State<EditBudgetPage> {
         ),
       ),
       body: PagePadding(
+        constrainWidth: true,
         child: CustomScrollView(
           slivers: [
             SliverFillRemaining(
