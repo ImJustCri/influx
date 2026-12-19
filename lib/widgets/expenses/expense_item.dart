@@ -43,6 +43,8 @@ class ExpenseItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(16);
+    // Parse the color string once per build instead of 3 times
+    final parsedColor = Color(int.parse(categoryColor, radix: 16));
 
     return Column(
       children: [
@@ -86,16 +88,16 @@ class ExpenseItem extends StatelessWidget {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: Color(int.parse(categoryColor, radix: 16)).withAlpha(10),
+                            color: parsedColor.withAlpha(10),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: Color(int.parse(categoryColor, radix: 16)),
+                              color: parsedColor,
                               width: .5,
                             ),
                           ),
                           child: Icon(
                             getIconFromName(categoryIcon),
-                            color: Color(int.parse(categoryColor, radix: 16)),
+                            color: parsedColor,
                             size: 22,
                           ),
                         ),

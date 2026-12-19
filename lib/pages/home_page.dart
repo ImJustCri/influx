@@ -40,8 +40,7 @@ class HomePageState extends ConsumerState<HomePage>
   }
 
   Future<void> _refreshData() async {
-    ref.invalidate(fetchLatestExpenses);
-    ref.invalidate(fetchRecurringExpenses);
+    ref.invalidate(activePeriodExpensesProvider);
     ref.invalidate(totalExpensesProvider);
 
     await ref.read(fetchLatestExpenses(3).future);
@@ -73,7 +72,7 @@ class HomePageState extends ConsumerState<HomePage>
     return AnimatedBuilder(
       key: key,
       animation: _controller,
-      builder: (context, _) {
+      builder: (context, child) {
         return Opacity(
           opacity: fade.value.clamp(0.0, 1.0),
           child: Transform.translate(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,11 +34,24 @@ class AllExpensesPage extends ConsumerStatefulWidget {
 class _AllExpensesPageState extends ConsumerState<AllExpensesPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  Timer? _debounceTimer;
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        setState(() {
+          _searchQuery = value;
+        });
+      }
+    });
   }
 
   /// Helper function to group expenses by formatted date string
@@ -88,7 +103,7 @@ class _AllExpensesPageState extends ConsumerState<AllExpensesPage> {
       if (widget.groupId != null) {
         ref.invalidate(fetchExpensesByGroupProvider(widget.groupId!));
       } else {
-        ref.invalidate(fetchExpenses);
+        ref.invalidate(activePeriodExpensesProvider);
       }
     }
 
@@ -130,11 +145,7 @@ class _AllExpensesPageState extends ConsumerState<AllExpensesPage> {
                     const SizedBox(height: 24),
                     TextField(
                       controller: _searchController,
-                      onChanged: (value) {
-                        setState(() {
-                          _searchQuery = value;
-                        });
-                      },
+                      onChanged: _onSearchChanged,
                       decoration: InputDecoration(
                         hintText: 'Cerca per titolo o categoria',
                         prefixIcon: const Icon(LucideIcons.search),
@@ -142,6 +153,7 @@ class _AllExpensesPageState extends ConsumerState<AllExpensesPage> {
                             ? IconButton(
                           icon: const Icon(LucideIcons.x),
                           onPressed: () {
+                            _debounceTimer?.cancel();
                             setState(() {
                               _searchController.clear();
                               _searchQuery = '';

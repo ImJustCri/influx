@@ -60,7 +60,7 @@ class GroupDetailPage extends ConsumerWidget {
     void refresh() {
       ref.invalidate(fetchGroupMembersProvider(group.id));
       ref.invalidate(fetchProfileGroupDetailsProvider);
-      ref.invalidate(profileGroupExpenseSumProvider);
+      ref.invalidate(profileGroupExpenseSumsProvider);
       ref.invalidate(totalGroupExpensesProvider(group.id));
       ref.invalidate(activeGroupPeriodProvider(group.id));
       ref.invalidate(fetchExpensesByUserAndGroupProvider);

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:influx/widgets/expenses/all_expenses_page.dart';
 import 'package:influx/widgets/page_padding.dart';
 import 'package:influx/widgets/settings_tile.dart';
-import '../../models/expense_data.dart';
 import '../../providers/periods/user_period_providers.dart';
 import '../../theme.dart';
 import 'package:influx/providers/expenses/expenses_provider.dart';
@@ -42,7 +41,7 @@ class ExpensensState extends ConsumerState<ExpensesPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(fetchExpenses);
+          ref.invalidate(activePeriodExpensesProvider);
           ref.invalidate(userPeriodProvider);
         },
         child: SingleChildScrollView(
@@ -59,19 +58,10 @@ class ExpensensState extends ConsumerState<ExpensesPage> {
                 child: Text(error.toString()),
               ),
               data: (expenses) {
-                final double totalSpent = expenses.fold(
-                  0.0,
-                      (sum, item) => sum + item.numericAmount,
-                );
-
-                // Group expenses by categories
-                final Map<String, List<ExpenseData>> categories = {};
-                for (final expense in expenses) {
-                  categories.putIfAbsent(
-                    expense.categoryName,
-                        () => [],
-                  ).add(expense);
-                }
+                // Use the aggregation provider instead of computing in build()
+                final aggregation = ref.watch(expensesAggregationProvider(expenses));
+                final totalSpent = aggregation.totalSpent;
+                final categories = aggregation.byCategory;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,8 +94,6 @@ class ExpensensState extends ConsumerState<ExpensesPage> {
                             chartValues.add(periods[0].spent);
                             chartValues.add(totalSpent);
                           }
-
-                          debugPrint(chartValues.toString());
 
                           return SimpleTrendChart(
                             values: chartValues,

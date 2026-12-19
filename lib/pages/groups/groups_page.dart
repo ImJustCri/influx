@@ -112,6 +112,14 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                     );
                   }
 
+                  final groupIds = groups.map((g) => g.id as String).toList();
+                  final countsAsync = ref.watch(groupMemberCountsProvider(groupIds));
+
+                  final memberCounts = countsAsync.maybeWhen(
+                    data: (counts) => counts,
+                    orElse: () => <String, int>{},
+                  );
+
                   // Split groups based on status
                   final activeGroups = groups.where((g) => g.status == 'active').toList();
                   final creationGroups = groups.where((g) => g.status == 'creation').toList();
@@ -138,7 +146,13 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                   ],
                                 ),
                               ),
-                              ...activeGroups.map((group) => _buildGroupTile(context, ref, group, userId)),
+                              ...activeGroups.map((group) => _buildGroupTile(
+                                context,
+                                ref,
+                                group,
+                                userId,
+                                memberCounts[group.id] ?? 0,
+                              )),
                             ],
                           ),
                         ),
@@ -164,7 +178,13 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                   ],
                                 ),
                               ),
-                              ...creationGroups.map((group) => _buildGroupTile(context, ref, group, userId)),
+                              ...creationGroups.map((group) => _buildGroupTile(
+                                context,
+                                ref,
+                                group,
+                                userId,
+                                memberCounts[group.id] ?? 0,
+                              )),
                             ],
                           ),
                         ),
@@ -181,54 +201,49 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
     );
   }
 
-  /// helper method to build individual group tiles while maintaining provider logic
-  Widget _buildGroupTile(BuildContext context, WidgetRef ref, dynamic group, String? userId) {
-    return Consumer(
-      builder: (context, ref, child) {
-        final countAsync = ref.watch(groupMemberCountProvider(group.id));
+  /// Build a group tile with pre-fetched member count.
+  Widget _buildGroupTile(
+    BuildContext context,
+    WidgetRef ref,
+    dynamic group,
+    String? userId,
+    int memberCount,
+  ) {
+    return GroupTile(
+      icon: LucideIcons.users,
+      title: group.name,
+      members: memberCount,
+      isUserGroupOwner: (group.creatorId == userId),
+      onTap: () async {
+        if (group.status == "active") {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => GroupDetailPage(
+                group: group,
+                isUserGroupOwner: (group.creatorId == userId),
+                currentUserId: userId!,
+                memberCount: memberCount,
+              ),
+            ),
+          );
+        } else {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => GroupNotStartedPage(
+                group: group,
+                isUserGroupOwner: (group.creatorId == userId),
+                memberCount: memberCount,
+              ),
+            ),
+          );
+        }
 
-        final memberCount = countAsync.maybeWhen(
-          data: (count) => count,
-          orElse: () => 0,
-        );
-
-        return GroupTile(
-          icon: LucideIcons.users,
-          title: group.name,
-          members: memberCount,
-          isUserGroupOwner: (group.creatorId == userId),
-          onTap: () async {
-            if (group.status == "active") {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => GroupDetailPage(
-                    group: group,
-                    isUserGroupOwner: (group.creatorId == userId),
-                    currentUserId: userId!,
-                    memberCount: memberCount,
-                  ),
-                ),
-              );
-            } else {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => GroupNotStartedPage(
-                    group: group,
-                    isUserGroupOwner: (group.creatorId == userId),
-                    memberCount: memberCount,
-                  ),
-                ),
-              );
-            }
-
-            if (context.mounted) {
-              ref.invalidate(groupsProvider);
-              ref.invalidate(groupMemberCountProvider);
-            }
-          },
-        );
+        if (context.mounted) {
+          ref.invalidate(groupsProvider);
+          ref.invalidate(groupMemberCountsProvider);
+        }
       },
     );
   }
