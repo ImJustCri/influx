@@ -19,105 +19,119 @@ class MainBottomNav extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final showTextHints =
-        ref.watch(navbarTextHintsProvider).value ?? true;
+    final showTextHints = ref.watch(navbarTextHintsProvider).value ?? true;
 
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-        child: Container(
-          height: 96,
-          decoration: BoxDecoration(
-            color: AppColors.backgroundAccent,
-            borderRadius: BorderRadius.circular(128),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _buildNavItem(0, LucideIcons.house, 'Home', showTextHints),
-              _buildNavItem(
-                1,
-                LucideIcons.arrow_left_right,
-                'Switch',
-                showTextHints,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Row(
+          children: [
+            // Main pill navbar
+            Expanded(
+              child: Container(
+                height: 72,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundAccent,
+                  borderRadius: BorderRadius.circular(36),
+                  border: Border.all(
+                    color: AppColors.containerBorder.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _buildNavItem(0, LucideIcons.house, 'Home', showTextHints),
+                    _buildNavItem(1, LucideIcons.arrow_left_right, 'Switch', showTextHints),
+                    _buildNavItem(2, LucideIcons.banknote, 'Spese', showTextHints),
+                    _buildNavItem(3, LucideIcons.users, 'Gruppi', showTextHints),
+                  ],
+                ),
               ),
-
-              Material(
-                color: AppColors.purple,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onAddPressed();
-                  },
-                  child: const SizedBox(
-                    width: 56,
-                    height: 56,
-                    child: Icon(
-                      LucideIcons.plus,
-                      color: Colors.white,
-                      size: 22,
-                    ),
+            ),
+            const SizedBox(width: 12),
+            // Plus button (separate circle)
+            Material(
+              color: AppColors.purple,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onAddPressed();
+                },
+                customBorder: const CircleBorder(),
+                child: const SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: Icon(
+                    LucideIcons.plus,
+                    color: Colors.white,
+                    size: 28,
                   ),
                 ),
               ),
-
-              _buildNavItem(2, LucideIcons.banknote, 'Spese', showTextHints),
-              _buildNavItem(3, LucideIcons.users, 'Gruppi', showTextHints),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildNavItem(
-      int index,
-      IconData icon,
-      String label,
-      bool showTextHints,
-      ) {
+    int index,
+    IconData icon,
+    String label,
+    bool showTextHints,
+  ) {
     final isSelected = selectedIndex == index;
-    final activeFgColor = AppColors.white;
-    final inactiveFgColor = const Color(0xFF6D678D);
+    final contentColor = isSelected ? AppColors.white : const Color(0xFF6D678D);
 
-    final contentColor = isSelected ? activeFgColor : inactiveFgColor;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onDestinationSelected(index);
-        },
-        borderRadius: BorderRadius.circular(128),
-        child: Container(
-          width: 64,
-          height: 64,
-          decoration: const BoxDecoration(
-            color: Colors.transparent,
-            shape: BoxShape.circle,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: contentColor, size: showTextHints ? 20 : 22),
-              if (showTextHints) ...[
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: TextStyle(
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onDestinationSelected(index);
+            },
+            borderRadius: BorderRadius.circular(30),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              height: 60,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.purple.withValues(alpha: 0.25)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
                     color: contentColor,
-                    fontSize: 10,
-                    fontWeight:
-                    isSelected ? FontWeight.w600 : FontWeight.normal,
+                    size: showTextHints ? 20 : 22,
                   ),
-                ),
-              ],
-            ],
+                  if (showTextHints) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: contentColor,
+                        fontSize: 10,
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
