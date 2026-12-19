@@ -75,10 +75,10 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final isDesktop = constraints.maxWidth >= 900;
+              final isDesktop = AppBreakpoints.isDesktop(constraints.maxWidth);
 
               if (isDesktop) {
-                return _buildDesktopLayout();
+                return _buildDesktopLayout(constraints.maxWidth);
               }
               return _buildMobileLayout();
             },
@@ -104,7 +104,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     );
   }
 
-  Widget _buildDesktopLayout() {
+  Widget _buildDesktopLayout(double screenWidth) {
     // On desktop, hide the home page app bar since the sidebar has logo + profile
     final desktopPages = [
       const HomePage(showAppBar: false),
@@ -113,33 +113,41 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
       const GroupsPage(),
     ];
 
+    final maxContentWidth = AppBreakpoints.contentMaxWidthFor(screenWidth);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildFloatingSidebar(),
-            const SizedBox(width: 24),
-            Expanded(
-              child: IndexedStack(
-                index: _currentIndex,
-                children: desktopPages,
-              ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxContentWidth),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildFloatingSidebar(screenWidth),
+                const SizedBox(width: 24),
+                Expanded(
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: desktopPages,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   /// Floating sidebar card — fully rounded pill design.
-  Widget _buildFloatingSidebar() {
+  Widget _buildFloatingSidebar(double screenWidth) {
     final profileAsync = ref.watch(profileProvider);
+    final sidebarWidth = AppBreakpoints.sidebarWidthFor(screenWidth);
 
     return Container(
-      width: 300,
+      width: sidebarWidth,
       decoration: BoxDecoration(
         color: AppColors.backgroundAccent,
         borderRadius: BorderRadius.circular(48),

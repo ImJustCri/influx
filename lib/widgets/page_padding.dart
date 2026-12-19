@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class PagePadding extends StatelessWidget {
   final Widget child;
@@ -7,8 +8,11 @@ class PagePadding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final horizontal = AppBreakpoints.pageHorizontalPadding(width);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: 24),
       child: child,
     );
   }

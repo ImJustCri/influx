@@ -120,7 +120,7 @@ class HomePageState extends ConsumerState<HomePage>
                 PagePadding(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final isWide = constraints.maxWidth >= 700;
+                      final isWide = constraints.maxWidth >= AppBreakpoints.contentTwoColumn;
 
                       final budgetCard = _buildAnimatedSection(
                         key: ValueKey('budget_card_$_refreshKey'),

@@ -247,3 +247,35 @@ class AppTypography {
   );
 }
 
+class AppBreakpoints {
+  static const double mobile = 600;
+  static const double tablet = 900;
+  static const double desktop = 1200;
+  static const double wideDesktop = 1600;
+
+  static const double contentTwoColumn = 700;
+
+  static const double sidebarWidth = 300;
+  static const double sidebarWidthWide = 320;
+  static const double contentMaxWidth = 1400;
+  static const double contentMaxWidthWide = 1600;
+
+  static bool isMobile(double width) => width < mobile;
+  static bool isTablet(double width) => width >= mobile && width < tablet;
+  static bool isDesktop(double width) => width >= tablet;
+  static bool isWideDesktop(double width) => width >= desktop;
+  static bool isUltraWide(double width) => width >= wideDesktop;
+
+  static double sidebarWidthFor(double width) =>
+      isUltraWide(width) ? sidebarWidthWide : sidebarWidth;
+
+  static double contentMaxWidthFor(double width) =>
+      isUltraWide(width) ? contentMaxWidthWide : contentMaxWidth;
+
+  static double pageHorizontalPadding(double width) {
+    if (isUltraWide(width)) return 48;
+    if (isDesktop(width)) return 32;
+    return 24;
+  }
+}
+
