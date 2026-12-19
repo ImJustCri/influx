@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:influx/pages/switch/fuel_page.dart';
 import 'package:influx/pages/switch/groceries_page.dart';
 import 'package:influx/widgets/page_padding.dart';
+import 'package:influx/widgets/smooth_page_route.dart';
 import '../../widgets/switch/main_page/eco_switch_tab.dart';
 import '../../widgets/switch/main_page/savings_tab.dart';
 import '../../widgets/switch/main_page/switch_app_bar.dart';
@@ -86,24 +87,14 @@ class _SwitchPageState extends State<SwitchPage> {
                   PagePadding(
                     child: SavingsTab(
                       onFuelTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const FuelPage(),
-                          ),
-                        );
+                        Navigator.of(context).pushSmooth(const FuelPage());
                       },
                     ),
                   ),
                   PagePadding(
                     child: EcoSwitchTab(
                       onGroceriesTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const GroceriesPage(),
-                          ),
-                        );
+                        Navigator.of(context).pushSmooth(const GroceriesPage());
                       },
                     ),
                   ),

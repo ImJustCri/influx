@@ -4,6 +4,7 @@ import 'package:influx/providers/expenses/expenses_provider.dart';
 import 'package:influx/theme.dart';
 import 'package:influx/widgets/home/home_app_bar.dart';
 import 'package:influx/widgets/page_padding.dart';
+import 'package:influx/widgets/skeleton_loader.dart';
 import '../models/expense_data.dart';
 import '../providers/expenses/total_expenses_provider.dart';
 import '../widgets/home/budget_card.dart';
@@ -141,8 +142,18 @@ class HomePageState extends ConsumerState<HomePage>
                           switchInCurve: Curves.easeIn,
                           switchOutCurve: Curves.easeOut,
                           child: expensesAsync.when(
-                            loading: () => const StatusContainer(
-                              key: ValueKey('loading_status'),
+                            loading: () => Column(
+                              key: const ValueKey('loading_status'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SkeletonLoader(
+                                  width: 100,
+                                  height: 18,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                const SizedBox(height: 12),
+                                ...List.generate(3, (_) => const SkeletonExpenseItem()),
+                              ],
                             ),
                             data: (expenses) {
                               final List<ExpenseData> recurringExpenses =

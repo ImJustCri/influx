@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../pages/preferences/interface_settings_page.dart';
@@ -47,7 +48,10 @@ class MainBottomNav extends ConsumerWidget {
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: onAddPressed,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onAddPressed();
+                  },
                   child: const SizedBox(
                     width: 56,
                     height: 56,
@@ -84,7 +88,10 @@ class MainBottomNav extends ConsumerWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => onDestinationSelected(index),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onDestinationSelected(index);
+        },
         borderRadius: BorderRadius.circular(128),
         child: Container(
           width: 64,

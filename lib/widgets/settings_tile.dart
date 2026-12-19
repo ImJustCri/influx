@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme.dart';
 
 class SettingsTile extends StatelessWidget {
@@ -50,7 +51,10 @@ class SettingsTile extends StatelessWidget {
           boxShadow: boxShadow,
         ),
         child: InkWell(
-          onTap: onTap,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
           splashColor: splashColor,
           highlightColor: highlightColor,
           borderRadius: BorderRadius.circular(borderRadius),

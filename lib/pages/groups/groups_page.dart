@@ -39,8 +39,16 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
         foregroundColor: Colors.white,
       ),
       body: PagePadding(
-        child: SingleChildScrollView(
-          child: Column(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(groupsProvider);
+            ref.invalidate(groupMemberCountsProvider);
+          },
+          color: AppColors.purple,
+          backgroundColor: AppColors.backgroundAccent,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -198,7 +206,8 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   /// Build a group tile with pre-fetched member count.
