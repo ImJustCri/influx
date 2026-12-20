@@ -1,0 +1,33 @@
+# Supabase security hardening
+
+Apply the migrations in filename order, then deploy `join-group-by-code`. The function depends on the `public.join_group_by_code(text)` RPC created by the second migration.
+
+```bash
+supabase functions deploy join-group-by-code --project-ref YOUR_PROJECT_REF
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_security_hardening.sql
+```
+
+The RLS migration adds private authorization helpers in `app_private`, restricts expense and period writes, limits profile/membership reads to own or shared-group data, and removes public execution from `expire_group_periods()`. The existing postgres-owned cron job retains access.
+
+The join migration adds a caller-authenticated RPC with a five-attempt per-user minute window. It locks the group row before checking capacity, makes repeat joins idempotent, and assigns the `member` role to new memberships. The rate-limit table has RLS enabled and no anonymous or authenticated table privileges.
+
+The Edge Function uses the caller's JWT and the publishable/anonymous key. It does not use a service-role key. Keep JWT verification enabled when deploying it.
+
+## Rollback
+
+`rollback/rollback_security_hardening.sql` restores the exact policies, expiration function, and privileges captured before these changes. It removes only the objects added by these migrations. Run it as one transaction:
+
+```bash
+psql "$DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f supabase/rollback/rollback_security_hardening.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_rollback.sql
+```
+
+The rollback restores the previous, less restrictive behavior and should only be used to revert a failed deployment. Redeploy `backups/join-group-by-code.v6.index.ts.txt` to restore the previous Edge Function; the backup matches the live v6 source byte-for-byte.
+
+`tests/rehearse_rollback.sql` applies both migrations, verifies them, runs the rollback, verifies the original state, and rolls back the rehearsal itself. It briefly executes DDL on the target database and requires explicit approval before use:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rehearse_rollback.sql
+```
+
+The database rollback was execution-tested on live Influx on 2026-12-20 using the transactional rehearsal. Both migrations and the rollback completed, all assertions passed, and the before/after state fingerprint `475a69ff848e0a4285fa70a7ed45d982` matched. No rehearsal changes were retained. The Edge Function remains v6; its rollback redeployment has not been execution-tested.
