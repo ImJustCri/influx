@@ -13,6 +13,20 @@ The join migration adds a caller-authenticated RPC with a five-attempt per-user 
 
 The Edge Function uses the caller's JWT and the publishable/anonymous key. It does not use a service-role key. Keep JWT verification enabled when deploying it.
 
+## Role policy fix
+
+`20261220185511_fix_profile_group_role_policies.sql` replaces self-referential `profile_group` UPDATE/DELETE checks with private admin/owner helpers. The app now writes `member` for regular members, while the policies also accept legacy `user` values during the transition.
+
+`tests/rehearse_role_policy_fix.sql` applies the fix, changes and restores an existing member's role inside a transaction, and rolls back all test changes. It requires explicit approval before use:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rehearse_role_policy_fix.sql
+```
+
+`rollback/rollback_role_policy_fix.sql` restores the exact pre-fix policies and removes the new helper and migration-history entry if the fix deployment fails.
+
+The role-change rehearsal passed on live Influx on 2026-12-20 with matching before/after fingerprint `722c7eb1605394bcd5895e23b867c691`; no rehearsal role changes were retained. The fix was then applied as migration version `20261220185950`, and both role-policy and original security verification passed.
+
 ## Rollback
 
 `rollback/rollback_security_hardening.sql` restores the exact policies, expiration function, and privileges captured before these changes. It removes only the objects added by these migrations. Run it as one transaction:
@@ -30,4 +44,4 @@ The rollback restores the previous, less restrictive behavior and should only be
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rehearse_rollback.sql
 ```
 
-The database rollback was execution-tested on live Influx on 2026-12-20 using the transactional rehearsal. Both migrations and the rollback completed, all assertions passed, and the before/after state fingerprint `475a69ff848e0a4285fa70a7ed45d982` matched. No rehearsal changes were retained. The Edge Function remains v6; its rollback redeployment has not been execution-tested.
+The database rollback was execution-tested on live Influx on 2026-12-20 using the transactional rehearsal. Both migrations and the rollback completed, all assertions passed, and the before/after state fingerprint `475a69ff848e0a4285fa70a7ed45d982` matched. No rehearsal changes were retained. The original Edge Function v6 backup has not been rollback-redeployed; the successful security deployment is running v7.
