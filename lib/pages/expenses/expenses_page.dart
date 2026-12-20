@@ -88,7 +88,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     final isWide = constraints.maxWidth >= AppBreakpoints.contentTwoColumn;
-
                     final chartSection = userPeriodsAsync.when(
                       data: (periods) {
                         if (periods.isEmpty) {
