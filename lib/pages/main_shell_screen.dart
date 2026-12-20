@@ -6,8 +6,13 @@ import 'package:influx/pages/expenses/add_expense_page.dart';
 import 'package:influx/pages/switch/switch_page.dart';
 import 'package:influx/widgets/bottom_nav/bottom_navbar.dart';
 import 'package:influx/widgets/smooth_page_route.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../models/group.dart';
+import '../../providers/groups/group_member_count_provider.dart';
+import '../../providers/groups/groups_provider.dart';
 import '../../providers/profile_provider.dart';
 import 'expenses/expenses_page.dart';
+import 'groups/group_detail_page.dart';
 import 'groups/groups_page.dart';
 import 'home_page.dart';
 import '../widgets/global_background.dart';
@@ -22,6 +27,8 @@ class MainShellScreen extends ConsumerStatefulWidget {
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   int _currentIndex = 0;
+  bool _isGroupsExpanded = false;
+  String? _selectedGroupId;
 
   late final List<Widget> _pages;
 
@@ -31,6 +38,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     (LucideIcons.banknote, 'Spese'),
     (LucideIcons.users, 'Gruppi'),
   ];
+
+  static const _groupsNavIndex = 3;
 
   @override
   void initState() {
@@ -45,7 +54,27 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
 
   void _onDestinationSelected(int index) {
     HapticFeedback.selectionClick();
-    setState(() => _currentIndex = index);
+    setState(() {
+      if (index == _groupsNavIndex) {
+        _isGroupsExpanded = !_isGroupsExpanded;
+        if (!_isGroupsExpanded) {
+          _selectedGroupId = null;
+        }
+      } else {
+        _selectedGroupId = null;
+        _isGroupsExpanded = false;
+      }
+      _currentIndex = index;
+    });
+  }
+
+  void _onGroupSelected(String groupId) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedGroupId = groupId;
+      _currentIndex = _groupsNavIndex;
+      _isGroupsExpanded = true;
+    });
   }
 
   void _onAddPressed() {
@@ -128,16 +157,171 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
                 _buildFloatingSidebar(screenWidth),
                 const SizedBox(width: 24),
                 Expanded(
-                  child: IndexedStack(
-                    index: _currentIndex,
-                    children: desktopPages,
-                  ),
+                  child: _selectedGroupId != null
+                      ? _buildEmbeddedGroupDetail(_selectedGroupId!)
+                      : IndexedStack(
+                          index: _currentIndex,
+                          children: desktopPages,
+                        ),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Renders a group's detail page directly in the main content area,
+  /// without pushing it as a secondary route.
+  Widget _buildEmbeddedGroupDetail(String groupId) {
+    final groupsAsync = ref.watch(groupsProvider);
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+
+    if (userId == null) {
+      return const Center(
+        child: Text('Non autenticato', style: AppTypography.containerBody),
+      );
+    }
+
+    return groupsAsync.when(
+      data: (groups) {
+        Group? group;
+        for (final g in groups) {
+          if (g.id == groupId) {
+            group = g;
+            break;
+          }
+        }
+
+        if (group == null) {
+          return const Center(
+            child: Text('Gruppo non trovato', style: AppTypography.containerBody),
+          );
+        }
+
+        final selectedGroup = group;
+
+        return Consumer(
+          builder: (context, ref, child) {
+            final countAsync = ref.watch(groupMemberCountProvider(selectedGroup.id));
+            final memberCount = countAsync.maybeWhen(
+              data: (count) => count,
+              orElse: () => 0,
+            );
+
+            return GroupDetailPage(
+              key: ValueKey('embedded_group_${selectedGroup.id}'),
+              group: selectedGroup,
+              isUserGroupOwner: selectedGroup.creatorId == userId,
+              currentUserId: userId,
+              memberCount: memberCount,
+              embedded: true,
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => Center(
+        child: Text('Errore: $error', style: AppTypography.containerBody),
+      ),
+    );
+  }
+
+  /// Expandable list of active groups shown below the "Gruppi" nav pill.
+  /// Each group is tappable to open its detail page in the main content area.
+  Widget _buildGroupsSublist() {
+    final groupsAsync = ref.watch(groupsProvider);
+
+    return groupsAsync.when(
+      data: (groups) {
+        final activeGroups =
+            groups.where((g) => g.status == 'active').toList();
+
+        if (activeGroups.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.only(left: 32, top: 4, bottom: 4),
+            child: Text(
+              'Nessun gruppo attivo',
+              style: TextStyle(
+                color: Color(0xFF6D678D),
+                fontSize: 13,
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: activeGroups.map((group) {
+            final isGroupSelected = _selectedGroupId == group.id;
+            final color = isGroupSelected
+                ? AppColors.white
+                : const Color(0xFF6D678D);
+
+            return Padding(
+              padding: const EdgeInsets.only(left: 20, right: 4, top: 2, bottom: 2),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _onGroupSelected(group.id),
+                  borderRadius: BorderRadius.circular(20),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isGroupSelected
+                          ? AppColors.purple.withValues(alpha: 0.2)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          LucideIcons.users,
+                          size: 15,
+                          color: color,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            group.name,
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 13,
+                              fontWeight: isGroupSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      ),
+      error: (_, _) => const SizedBox.shrink(),
     );
   }
 
@@ -160,6 +344,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
           // App logo from assets
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -174,49 +363,69 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           ...List.generate(_navItems.length, (index) {
             final (icon, label) = _navItems[index];
             final isSelected = _currentIndex == index;
+            final isGroups = index == _groupsNavIndex;
             final contentColor = isSelected
                 ? AppColors.white
                 : const Color(0xFF6D678D);
 
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _onDestinationSelected(index),
-                  borderRadius: BorderRadius.circular(28),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.purple.withValues(alpha: 0.3)
-                          : Colors.transparent,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _onDestinationSelected(index),
                       borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(icon, color: contentColor, size: 20),
-                        const SizedBox(width: 14),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            color: contentColor,
-                            fontSize: 15,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                          ),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 14,
                         ),
-                      ],
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.purple.withValues(alpha: 0.3)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(icon, color: contentColor, size: 20),
+                            const SizedBox(width: 14),
+                            Text(
+                              label,
+                              style: TextStyle(
+                                color: contentColor,
+                                fontSize: 15,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                            if (isGroups) ...[
+                              const Spacer(),
+                              AnimatedRotation(
+                                duration: const Duration(milliseconds: 200),
+                                turns: _isGroupsExpanded ? 0.5 : 0.0,
+                                child: Icon(
+                                  LucideIcons.chevron_down,
+                                  color: contentColor,
+                                  size: 16,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                if (isGroups && _isGroupsExpanded) _buildGroupsSublist(),
+              ],
             );
           }),
           const SizedBox(height: 16),
@@ -247,7 +456,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
               ),
             ),
           ),
-          const Spacer(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           // Profile section — pill-shaped, clickable, real name + pfp
           profileAsync.maybeWhen(
             data: (profile) {
