@@ -26,6 +26,7 @@ class GroupDetailPage extends ConsumerWidget {
   final bool isUserGroupOwner;
   final String currentUserId;
   final int memberCount;
+  final bool embedded;
 
   const GroupDetailPage({
     super.key,
@@ -33,6 +34,7 @@ class GroupDetailPage extends ConsumerWidget {
     required this.isUserGroupOwner,
     required this.currentUserId,
     required this.memberCount,
+    this.embedded = false,
   });
 
   @override
@@ -83,14 +85,17 @@ class GroupDetailPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: ConstrainedAppBar(
-        appBar: AppBar(
-        toolbarHeight: 72,
-        centerTitle: false,
-        elevation: 0,
-        foregroundColor: Colors.white,
-      ),
-      ),
+      backgroundColor: embedded ? Colors.transparent : null,
+      appBar: embedded
+          ? null
+          : ConstrainedAppBar(
+              appBar: AppBar(
+                toolbarHeight: 72,
+                centerTitle: false,
+                elevation: 0,
+                foregroundColor: Colors.white,
+              ),
+            ),
       body: membersAsync.when(
         data: (members) => RefreshIndicator(
           onRefresh: () async {
