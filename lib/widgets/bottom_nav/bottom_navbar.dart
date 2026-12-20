@@ -30,7 +30,7 @@ class MainBottomNav extends ConsumerWidget {
             // Main pill navbar
             Expanded(
               child: Container(
-                height: 72,
+                height: 64,
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: AppColors.backgroundAccent,
@@ -63,8 +63,8 @@ class MainBottomNav extends ConsumerWidget {
                 },
                 customBorder: const CircleBorder(),
                 child: const SizedBox(
-                  width: 72,
-                  height: 72,
+                  width: 56,
+                  height: 56,
                   child: Icon(
                     LucideIcons.plus,
                     color: Colors.white,
