@@ -25,6 +25,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rehearse_role_policy_f
 
 `rollback/rollback_role_policy_fix.sql` restores the exact pre-fix policies and removes the new helper and migration-history entry if the fix deployment fails.
 
+The role-change rehearsal passed on live Influx on 2026-12-20 with matching before/after fingerprint `722c7eb1605394bcd5895e23b867c691`; no rehearsal role changes were retained. The fix was then applied as migration version `20261220185950`, and both role-policy and original security verification passed.
+
 ## Rollback
 
 `rollback/rollback_security_hardening.sql` restores the exact policies, expiration function, and privileges captured before these changes. It removes only the objects added by these migrations. Run it as one transaction:
