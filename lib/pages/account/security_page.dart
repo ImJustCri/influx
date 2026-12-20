@@ -5,6 +5,7 @@ import 'package:influx/widgets/change_email_bottom_sheet.dart';
 import 'package:influx/widgets/delete_account_bottom_sheet.dart';
 import 'package:influx/widgets/page_padding.dart';
 import 'package:influx/widgets/settings_tile.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class SecurityPage extends StatelessWidget {
   const SecurityPage({super.key});
@@ -27,13 +28,15 @@ class SecurityPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text('Sicurezza Account'),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(LucideIcons.arrow_left),
           onPressed: () => Navigator.of(context).pop(),
         ),
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

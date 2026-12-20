@@ -13,6 +13,7 @@ import '../../widgets/full_page_loading.dart';
 import '../../widgets/switch/Fuel/fuel_search_bar.dart';
 import '../../widgets/switch/Fuel/station_card.dart';
 import '../../widgets/app_container.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class FuelPage extends ConsumerStatefulWidget {
   const FuelPage({super.key});
@@ -149,7 +150,9 @@ class _FuelPageState extends ConsumerState<FuelPage> {
     });
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(),
+      ),
       body: PagePadding(
         constrainWidth: true,
         child: _isLoading

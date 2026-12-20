@@ -9,6 +9,7 @@ import 'package:influx/providers/expenses/expenses_provider.dart';
 import '../../widgets/app_container.dart';
 import '../../widgets/expenses/expense_category_bar.dart';
 import '../../widgets/periods/inactive_budget_card.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class LatestPeriodReport extends ConsumerStatefulWidget {
   const LatestPeriodReport({super.key});
@@ -24,7 +25,8 @@ class _LatestPeriodReportState extends ConsumerState<LatestPeriodReport> {
     final periodAsync = ref.watch(latestInactiveUserPeriodProvider);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text(
           'Report ultimo periodo',
         ),
@@ -32,6 +34,7 @@ class _LatestPeriodReportState extends ConsumerState<LatestPeriodReport> {
         elevation: 0,
         centerTitle: true,
         foregroundColor: Colors.white,
+      ),
       ),
       body: RefreshIndicator(
         onRefresh: () async {

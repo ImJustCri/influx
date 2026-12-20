@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:influx/widgets/page_padding.dart';
 import '../../theme.dart';
+import '../widgets/constrained_app_bar.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
@@ -10,7 +11,9 @@ class NotificationsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(),
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(),
+      ),
       body: PagePadding(
         constrainWidth: true,
         child: Center(

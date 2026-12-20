@@ -12,6 +12,7 @@ import '../../models/group_member.dart';
 import '../../providers/expenses/expenses_provider.dart';
 import '../../widgets/expenses/expense_item.dart';
 import '../status_container.dart';
+import 'package:influx/widgets/constrained_app_bar.dart';
 
 enum _SortOption { dateDesc, dateAsc, amountDesc, amountAsc }
 
@@ -552,10 +553,12 @@ class _AllExpensesPageState extends ConsumerState<AllExpensesPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: RefreshIndicator(
         onRefresh: refreshExpenses,

@@ -14,6 +14,7 @@ import '../../theme.dart';
 import '../../widgets/app_container.dart';
 import '../../widgets/group/members_tile_view.dart';
 import '../../widgets/settings_tile.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class GroupNotStartedPage extends ConsumerStatefulWidget {
   final Group group;
@@ -60,11 +61,13 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
         : "Il gruppo non è ancora attivo. \n Ti invieremo una notifica quando verrà avviato";
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         centerTitle: false,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: membersAsync.when(
         data: (members) => SingleChildScrollView(

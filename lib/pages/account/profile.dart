@@ -17,6 +17,7 @@ import '../initial_page.dart';
 import '../periods/periods_overview_page.dart';
 import '../preferences/interface_settings_page.dart';
 import 'edit_profile_page.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -49,9 +50,11 @@ class ProfilePage extends ConsumerWidget {
     final userProfileAsyncValue = ref.watch(profileProvider);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text("Il tuo profilo"),
         centerTitle: true,
+      ),
       ),
       body: userProfileAsyncValue.when(
         loading: () => _buildLoadingScreen(context),

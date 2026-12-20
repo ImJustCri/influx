@@ -103,15 +103,23 @@ class _BudgetCardState extends ConsumerState<BudgetCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    "Spesi: ${shouldHide ? '•••' : '${actualSpent.toStringAsFixed(2)}$currency'}",
-                    style: AppTypography.containerBody.copyWith(
-                      color: (!shouldHide && isOverBudget) ? Colors.red : null,
+                  Flexible(
+                    child: Text(
+                      "Spesi: ${shouldHide ? '•••' : '${actualSpent.toStringAsFixed(2)}$currency'}",
+                      style: AppTypography.containerBody.copyWith(
+                        color: (!shouldHide && isOverBudget) ? Colors.red : null,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text(
-                    "Totale: ${shouldHide ? '•••' : '${totalBudget.toStringAsFixed(2)}$currency'}",
-                    style: AppTypography.containerBody,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      "Totale: ${shouldHide ? '•••' : '${totalBudget.toStringAsFixed(2)}$currency'}",
+                      style: AppTypography.containerBody,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                    ),
                   ),
                 ],
               ),
@@ -123,28 +131,35 @@ class _BudgetCardState extends ConsumerState<BudgetCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    "Reset: $resetDateFormatted",
-                    style: AppTypography.containerBody,
+                  Flexible(
+                    child: Text(
+                      "Reset: $resetDateFormatted",
+                      style: AppTypography.containerBody,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   if (!widget.isNotAuthorized)
-                    GestureDetector(
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => EditBudgetPage(
-                              initialBudget: totalBudget,
-                              totalExpenses: widget.totalExpenses,
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => EditBudgetPage(
+                                initialBudget: totalBudget,
+                                totalExpenses: widget.totalExpenses,
+                              ),
                             ),
-                          ),
-                        );
+                          );
 
-                        ref.invalidate(activeUserPeriodProvider);
-                      },
-                      child: Text(
-                        "Modifica ->",
-                        style: AppTypography.containerBody,
+                          ref.invalidate(activeUserPeriodProvider);
+                        },
+                        child: Text(
+                          "Modifica ->",
+                          style: AppTypography.containerBody,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                        ),
                       ),
                     ),
                 ],

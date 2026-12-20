@@ -19,6 +19,7 @@ import '../../widgets/group/group_budget_card.dart';
 import '../../widgets/group/members_expense_list.dart';
 import '../../widgets/settings_tile.dart';
 import 'group_expenses_page.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class GroupDetailPage extends ConsumerWidget {
   final Group group;
@@ -82,11 +83,13 @@ class GroupDetailPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         centerTitle: false,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: membersAsync.when(
         data: (members) => RefreshIndicator(

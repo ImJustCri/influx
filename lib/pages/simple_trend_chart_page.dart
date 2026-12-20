@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../theme.dart';
 import '../widgets/page_padding.dart';
+import '../widgets/constrained_app_bar.dart';
 
 class SimpleTrendChartPage extends StatelessWidget {
   final List<double> values;
@@ -50,7 +51,8 @@ class SimpleTrendChartPage extends StatelessWidget {
     final maxX = (values.length - 1).toDouble();
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         elevation: 0,
         foregroundColor: Colors.white,
@@ -58,6 +60,7 @@ class SimpleTrendChartPage extends StatelessWidget {
           icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.pop(context),
         ),
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

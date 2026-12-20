@@ -9,6 +9,7 @@ import '../../models/expense_data.dart';
 import '../../providers/expenses/expenses_provider.dart';
 import '../../widgets/expenses/expense_item.dart';
 import '../../widgets/status_container.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class UserGroupExpensesPage extends ConsumerWidget {
   final String userId;
@@ -49,10 +50,12 @@ class UserGroupExpensesPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: SingleChildScrollView(
         child: PagePadding(

@@ -7,6 +7,7 @@ import 'package:influx/widgets/page_padding.dart';
 
 import '../../../models/group_member.dart';
 import '../../../widgets/settings_tile.dart';
+import '../../../widgets/constrained_app_bar.dart';
 
 class GroupMemberEdit extends StatelessWidget {
   final String groupId;
@@ -82,9 +83,11 @@ class GroupMemberEdit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text("Modifica membro"),
         centerTitle: true,
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

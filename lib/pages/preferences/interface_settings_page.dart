@@ -7,6 +7,7 @@ import '../../theme.dart';
 import '../../widgets/app_container.dart';
 import '../../widgets/page_padding.dart';
 import '../../widgets/preferences/comune_modal.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 const String showNavbarTextHintsKey = 'show_navbar_text_hints';
 const String selectedComuneKey = 'selected_comune';
@@ -66,9 +67,11 @@ class InterfaceSettingsPage extends ConsumerWidget {
     final hideSensitiveInfoAsync = ref.watch(hideSensitiveInfoProvider);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text("Preferenze"),
         centerTitle: true,
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,
