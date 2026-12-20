@@ -3,7 +3,6 @@ import 'package:pinput/pinput.dart';
 import 'package:influx/services/auth_service.dart';
 import 'package:influx/theme.dart';
 import 'package:influx/widgets/page_padding.dart';
-import '../initial_page.dart';
 
 class OtpPage extends StatefulWidget {
   final String email;
@@ -65,12 +64,9 @@ class OtpState extends State<OtpPage> {
           );
         },
       );
-    } else {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const InitialPage()),
-            (route) => false,
-      );
     }
+    // On success, the auth state change triggers RootApp's restart,
+    // which clears stale provider cache and routes correctly.
   }
 
   @override

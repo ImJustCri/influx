@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:influx/pages/auth/otp.dart';
-import 'package:influx/pages/initial_page.dart';
 import 'package:influx/widgets/page_padding.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../../services/auth_service.dart';
 
@@ -192,18 +190,8 @@ class LoginPage extends StatefulWidget {
                             child: TextButton.icon(
                                 onPressed: () async{
                                   await auth.loginWithGoogle();
-
-                                  Supabase.instance.client.auth.onAuthStateChange.listen((data){
-                                    final session=data.session;
-
-                                    if (!context.mounted) {
-                                      return;
-                                    }
-
-                                    if(session!=null){
-                                      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context)=> const InitialPage()), (route)=>false);
-                                    }
-                                  });
+                                  // Auth state change is handled by RootApp's
+                                  // listener which restarts the app with fresh providers.
                                 },
                                 icon: Image.asset(
                                   'assets/icon/iconGoogle.png',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,30 @@ class RootApp extends StatefulWidget {
 
 class _RootAppState extends State<RootApp> {
   Key _key = UniqueKey();
+  StreamSubscription<AuthState>? _authSubscription;
+  String? _lastUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastUserId = Supabase.instance.client.auth.currentUser?.id;
+    _authSubscription =
+        Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      final newUserId = data.session?.user.id;
+      if (newUserId != _lastUserId) {
+        _lastUserId = newUserId;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) restart();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
 
   void restart() {
     setState(() {
