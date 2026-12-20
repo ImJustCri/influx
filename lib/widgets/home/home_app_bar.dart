@@ -39,22 +39,19 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
             data: (profile) {
               final avatarUrl = profile?.avatarUrl;
               if (avatarUrl != null && avatarUrl.isNotEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8.0),
-                  child: Container(
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.purple,
-                        width: 2,
-                      ),
+                return Container(
+                  padding: const EdgeInsets.all(1.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.purple,
+                      width: 2,
                     ),
-                    child: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: AppColors.backgroundAccent,
-                      backgroundImage: NetworkImage(avatarUrl),
-                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.backgroundAccent,
+                    backgroundImage: NetworkImage(avatarUrl),
                   ),
                 );
               }
@@ -69,7 +66,7 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 16),
       ],
     );
   }
