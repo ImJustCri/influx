@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:influx/global.dart';
 import '../../theme.dart';
 import 'expense_type_helpers.dart';
-import '../../pages/expenses/expense_detail_page.dart';
-import '../smooth_page_route.dart';
+import 'expense_detail_sheet.dart';
 
 class ExpenseItem extends StatelessWidget {
   final String expenseId;
@@ -52,8 +51,10 @@ class ExpenseItem extends StatelessWidget {
 
   void _navigateToDetail(BuildContext context) {
     HapticFeedback.selectionClick();
-    Navigator.of(context).pushSmooth(
-      ExpenseDetailPage(
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ExpenseDetailSheet(
         expenseId: expenseId,
         categoryIcon: categoryIcon,
         categoryColor: categoryColor,
