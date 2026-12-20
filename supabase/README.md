@@ -1,0 +1,14 @@
+# Supabase security hardening
+
+Apply the migrations in filename order, then deploy `join-group-by-code`. The function depends on the `public.join_group_by_code(text)` RPC created by the second migration.
+
+```bash
+supabase functions deploy join-group-by-code --project-ref YOUR_PROJECT_REF
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/verify_security_hardening.sql
+```
+
+The RLS migration adds private authorization helpers in `app_private`, restricts expense and period writes, limits profile/membership reads to own or shared-group data, and removes public execution from `expire_group_periods()`. The existing postgres-owned cron job retains access.
+
+The join migration adds a caller-authenticated RPC with a five-attempt per-user minute window. It locks the group row before checking capacity, makes repeat joins idempotent, and assigns the `member` role to new memberships. The rate-limit table has RLS enabled and no anonymous or authenticated table privileges.
+
+The Edge Function uses the caller's JWT and the publishable/anonymous key. It does not use a service-role key. Keep JWT verification enabled when deploying it.

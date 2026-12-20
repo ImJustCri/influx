@@ -40,7 +40,7 @@ Crea un gruppo condiviso con amici (per viaggi, per esempio) o con la famiglia. 
 
 ## Note
 
-- Questa repository contiene **solo il client Flutter**. Il backend non è incluso.
+- Questa repository contiene il client Flutter e alcune risorse Supabase versionate in `supabase/`.
 - Applicazione sviluppata per il [Premio GFMarilli](https://projects.hackersgen.com/) 2026
 
 ---
