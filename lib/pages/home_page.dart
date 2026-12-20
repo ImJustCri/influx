@@ -88,130 +88,175 @@ class HomePageState extends ConsumerState<HomePage>
     );
   }
 
+  /// Wave image pinned to the top of the home page (mobile only).
+  /// The bottom fades out via ShaderMask so it blends into the background.
+  Widget _buildWaveBackground(double screenHeight) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: screenHeight * 0.45,
+      child: ShaderMask(
+        shaderCallback: (rect) {
+          return const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.black,
+              Colors.black,
+              Colors.transparent,
+            ],
+            stops: [0.0, 0.55, 1.0],
+          ).createShader(rect);
+        },
+        blendMode: BlendMode.dstIn,
+        child: Image.asset(
+          'assets/others/wave_background.png',
+          fit: BoxFit.fill,
+          width: double.infinity,
+          height: double.infinity,
+          errorBuilder: (context, error, stackTrace) =>
+              const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final recurringExpensesAsync = ref.watch(fetchRecurringExpenses);
     final expensesAsync = ref.watch(fetchLatestExpenses(5));
     final totalExpensesAsync = ref.watch(totalExpensesProvider);
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+    // Same breakpoint the shell uses to pick the mobile layout, so the
+    // wave only ever appears in mobile mode and never on desktop.
+    final showWave = !AppBreakpoints.isDesktop(screenWidth);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: RefreshIndicator(
-        onRefresh: _refreshData,
-        color: AppColors.purple,
-        backgroundColor: AppColors.backgroundAccent,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 128),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: MediaQuery.of(context).size.height,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.showAppBar)
-                  _buildAnimatedSection(
-                    key: ValueKey('app_bar_$_refreshKey'),
-                    start: 0.0,
-                    end: 0.55,
-                    child: const HomeAppBar(),
-                  ),
-                PagePadding(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final isWide = constraints.maxWidth >= AppBreakpoints.contentTwoColumn;
+      body: Stack(
+        children: [
+          if (showWave) _buildWaveBackground(screenHeight),
+          RefreshIndicator(
+            onRefresh: _refreshData,
+            color: AppColors.purple,
+            backgroundColor: AppColors.backgroundAccent,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 128),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: screenHeight,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.showAppBar)
+                      _buildAnimatedSection(
+                        key: ValueKey('app_bar_$_refreshKey'),
+                        start: 0.0,
+                        end: 0.55,
+                        child: const HomeAppBar(),
+                      ),
+                    PagePadding(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isWide = constraints.maxWidth >= AppBreakpoints.contentTwoColumn;
 
-                      final budgetCard = _buildAnimatedSection(
-                        key: ValueKey('budget_card_$_refreshKey'),
-                        start: 0.15,
-                        end: 0.7,
-                        child: BudgetCard(
-                          totalExpenses: totalExpensesAsync.maybeWhen(
-                            data: (total) => total,
-                            orElse: () => 0.0,
-                          ),
-                        ),
-                      );
+                          final budgetCard = _buildAnimatedSection(
+                            key: ValueKey('budget_card_$_refreshKey'),
+                            start: 0.15,
+                            end: 0.7,
+                            child: BudgetCard(
+                              totalExpenses: totalExpensesAsync.maybeWhen(
+                                data: (total) => total,
+                                orElse: () => 0.0,
+                              ),
+                            ),
+                          );
 
-                      final expensesSection = _buildAnimatedSection(
-                        key: ValueKey('expenses_section_$_refreshKey'),
-                        start: 0.3,
-                        end: 1.0,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          switchInCurve: Curves.easeIn,
-                          switchOutCurve: Curves.easeOut,
-                          child: expensesAsync.when(
-                            loading: () => Column(
-                              key: const ValueKey('loading_status'),
+                          final expensesSection = _buildAnimatedSection(
+                            key: ValueKey('expenses_section_$_refreshKey'),
+                            start: 0.3,
+                            end: 1.0,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              switchInCurve: Curves.easeIn,
+                              switchOutCurve: Curves.easeOut,
+                              child: expensesAsync.when(
+                                loading: () => Column(
+                                  key: const ValueKey('loading_status'),
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SkeletonLoader(
+                                      width: 100,
+                                      height: 18,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    ...List.generate(3, (_) => const SkeletonExpenseItem()),
+                                  ],
+                                ),
+                                data: (expenses) {
+                                  final List<ExpenseData> recurringExpenses =
+                                      recurringExpensesAsync.maybeWhen(
+                                    data: (recurring) => recurring,
+                                    orElse: () => [],
+                                  );
+
+                                  return RecentExpensesSection(
+                                    key: ValueKey('recent_expenses_$_refreshKey'),
+                                    expenses: expenses,
+                                    recurringExpenses: recurringExpenses,
+                                    isWide: isWide,
+                                  );
+                                },
+                                error: (error, stack) => Text(
+                                  error.toString(),
+                                  key: const ValueKey('error_status'),
+                                ),
+                              ),
+                            ),
+                          );
+
+                          if (isWide) {
+                            // Two-column grid on wide screens — 50/50 split
+                            return Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                SkeletonLoader(
-                                  width: 100,
-                                  height: 18,
-                                  borderRadius: BorderRadius.circular(8),
+                                Expanded(
+                                  flex: 1,
+                                  child: budgetCard,
                                 ),
-                                const SizedBox(height: 12),
-                                ...List.generate(3, (_) => const SkeletonExpenseItem()),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  flex: 1,
+                                  child: expensesSection,
+                                ),
                               ],
-                            ),
-                            data: (expenses) {
-                              final List<ExpenseData> recurringExpenses =
-                                  recurringExpensesAsync.maybeWhen(
-                                data: (recurring) => recurring,
-                                orElse: () => [],
-                              );
+                            );
+                          }
 
-                              return RecentExpensesSection(
-                                key: ValueKey('recent_expenses_$_refreshKey'),
-                                expenses: expenses,
-                                recurringExpenses: recurringExpenses,
-                                isWide: isWide,
-                              );
-                            },
-                            error: (error, stack) => Text(
-                              error.toString(),
-                              key: const ValueKey('error_status'),
-                            ),
-                          ),
-                        ),
-                      );
-
-                      if (isWide) {
-                        // Two-column grid on wide screens — 50/50 split
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 1,
-                              child: budgetCard,
-                            ),
-                            const SizedBox(width: 24),
-                            Expanded(
-                              flex: 1,
-                              child: expensesSection,
-                            ),
-                          ],
-                        );
-                      }
-
-                      // Single column on narrow screens
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          budgetCard,
-                          const SizedBox(height: 24),
-                          expensesSection,
-                        ],
-                      );
-                    },
-                  ),
+                          // Single column on narrow screens
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              budgetCard,
+                              const SizedBox(height: 24),
+                              expensesSection,
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
