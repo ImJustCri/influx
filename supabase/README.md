@@ -30,4 +30,4 @@ The rollback restores the previous, less restrictive behavior and should only be
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rehearse_rollback.sql
 ```
 
-The rollback artifacts have been syntax-checked but not execution-tested against Supabase yet.
+The database rollback was execution-tested on live Influx on 2026-12-20 using the transactional rehearsal. Both migrations and the rollback completed, all assertions passed, and the before/after state fingerprint `475a69ff848e0a4285fa70a7ed45d982` matched. No rehearsal changes were retained. The Edge Function remains v6; its rollback redeployment has not been execution-tested.
