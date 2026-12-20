@@ -70,7 +70,7 @@ class _RoleSelectionGroupState extends State<RoleSelectionGroup> {
       _isLoading = true;
     });
 
-    final roleString = newRole == RoleType.admin ? 'admin' : 'user';
+    final roleString = newRole == RoleType.admin ? 'admin' : 'member';
 
     try {
       await Supabase.instance.client
