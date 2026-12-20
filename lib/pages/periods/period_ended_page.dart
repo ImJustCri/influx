@@ -6,6 +6,7 @@ import 'package:influx/widgets/settings_tile.dart';
 import '../../theme.dart';
 import 'create_period_page.dart';
 import 'latest_period_report.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class PeriodEndedPage extends ConsumerWidget {
   const PeriodEndedPage({super.key});
@@ -13,10 +14,12 @@ class PeriodEndedPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
+      ),
       ),
       body: SingleChildScrollView(
         child: PagePadding(

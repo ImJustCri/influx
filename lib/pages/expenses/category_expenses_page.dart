@@ -10,6 +10,7 @@ import '../../models/expense_data.dart';
 import '../../providers/expenses/expenses_provider.dart';
 import '../../widgets/expenses/expense_item.dart';
 import '../../widgets/status_container.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class CategoryExpensesPage extends ConsumerStatefulWidget {
   final String categoryId;
@@ -112,10 +113,12 @@ class _CategoryExpensesPageState
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: RefreshIndicator(
         onRefresh: refreshExpenses,

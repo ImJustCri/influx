@@ -8,6 +8,7 @@ import '../../theme.dart';
 import '../../widgets/app_container.dart';
 import '../../widgets/page_padding.dart';
 import '../../widgets/expenses/expense_type_helpers.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class ExpenseDetailPage extends StatelessWidget {
   final String expenseId;
@@ -58,7 +59,8 @@ class ExpenseDetailPage extends StatelessWidget {
     final bool isAdmin = isCurrentUserGroupAdmin ?? false;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -147,6 +149,7 @@ class ExpenseDetailPage extends StatelessWidget {
           const SizedBox(width: 8),
         ],
         centerTitle: false,
+      ),
       ),
       body: SingleChildScrollView(
         child: PagePadding(

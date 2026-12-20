@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:influx/widgets/page_padding.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class CreateGroupPage extends ConsumerStatefulWidget {
   const CreateGroupPage({super.key});
@@ -105,7 +106,8 @@ class _CreateGroupPageState extends ConsumerState<CreateGroupPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -113,6 +115,7 @@ class _CreateGroupPageState extends ConsumerState<CreateGroupPage> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         centerTitle: false,
+      ),
       ),
       body: SingleChildScrollView(
         child: PagePadding(

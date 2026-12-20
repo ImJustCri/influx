@@ -7,6 +7,7 @@ import 'package:pinput/pinput.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../../widgets/settings_tile.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class EnterGroupPage extends ConsumerStatefulWidget {
   const EnterGroupPage({super.key});
@@ -170,7 +171,8 @@ class _EnterGroupPageState extends ConsumerState<EnterGroupPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -178,6 +180,7 @@ class _EnterGroupPageState extends ConsumerState<EnterGroupPage> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         centerTitle: false,
+      ),
       ),
       body: SingleChildScrollView(
         child: PagePadding(

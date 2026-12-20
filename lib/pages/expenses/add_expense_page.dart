@@ -12,6 +12,7 @@ import '../../widgets/expenses/add/group_selection_section.dart';
 import '../../widgets/expenses/add/scan_instructions_modal.dart';
 import '../../widgets/expenses/expense_type_helpers.dart';
 import '../../widgets/page_padding.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class AddExpensePage extends ConsumerStatefulWidget {
   final bool initialIsGroup;
@@ -223,13 +224,15 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text('Aggiungi Spesa'),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.pop(context),
         ),
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

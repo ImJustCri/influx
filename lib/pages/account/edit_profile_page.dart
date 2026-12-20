@@ -6,6 +6,7 @@ import 'package:influx/widgets/app_container.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../../widgets/page_padding.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class EditProfilePage extends ConsumerStatefulWidget {
   final String userUuid;
@@ -309,9 +310,11 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         title: const Text("Modifica profilo"),
         centerTitle: true,
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

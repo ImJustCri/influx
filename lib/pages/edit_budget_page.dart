@@ -6,6 +6,7 @@ import 'package:influx/widgets/settings_tile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../widgets/page_padding.dart';
+import '../widgets/constrained_app_bar.dart';
 
 class EditBudgetPage extends StatefulWidget {
   final double totalExpenses;
@@ -163,12 +164,14 @@ class _EditBudgetPageState extends State<EditBudgetPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.pop(context),
         ),
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

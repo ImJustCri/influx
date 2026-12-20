@@ -5,6 +5,7 @@ import '../../../models/permission_item.dart';
 import '../../../widgets/app_container.dart';
 import '../../../widgets/group/settings/permissions/permission_header.dart';
 import '../../../widgets/group/settings/permissions/permission_row.dart';
+import '../../../widgets/constrained_app_bar.dart';
 
 class PermissionsPage extends StatelessWidget {
   const PermissionsPage({super.key});
@@ -64,9 +65,11 @@ class PermissionsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

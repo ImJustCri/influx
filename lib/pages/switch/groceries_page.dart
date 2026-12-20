@@ -10,6 +10,7 @@ import '../../services/groceries_service.dart';
 import '../../theme.dart';
 import '../../widgets/app_container.dart';
 import '../../widgets/page_padding.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class GroceriesPage extends StatefulWidget {
   const GroceriesPage({super.key});
@@ -209,7 +210,8 @@ class _GroceriesPageState extends State<GroceriesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         title: const Text(
           "Alimentari",
@@ -218,6 +220,7 @@ class _GroceriesPageState extends State<GroceriesPage> {
         centerTitle: true,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

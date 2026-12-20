@@ -179,7 +179,7 @@ class HomePageState extends ConsumerState<HomePage>
                       );
 
                       if (isWide) {
-                        // Two-column grid on wide screens
+                        // Two-column grid on wide screens — 50/50 split
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -189,7 +189,7 @@ class HomePageState extends ConsumerState<HomePage>
                             ),
                             const SizedBox(width: 24),
                             Expanded(
-                              flex: 2,
+                              flex: 1,
                               child: expensesSection,
                             ),
                           ],

@@ -10,6 +10,7 @@ import '../../providers/periods/user_period_providers.dart';
 import '../../theme.dart';
 import '../../widgets/periods/period_overview_card.dart';
 import '../../widgets/status_container.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class PeriodsOverviewPage extends ConsumerWidget {
   final String? groupId;
@@ -27,10 +28,12 @@ class PeriodsOverviewPage extends ConsumerWidget {
     final AsyncValue<List<BasePeriod>> periodsAsync = ref.watch(provider);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         title: const Text("Storico dei periodi", style: AppTypography.pageTitle),
         centerTitle: true,
+      ),
       ),
       body: RefreshIndicator(
         onRefresh: () async {

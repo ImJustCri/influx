@@ -7,6 +7,7 @@ import '../../main.dart';
 import '../../theme.dart';
 import '../../widgets/page_padding.dart';
 import '../main_shell_screen.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class CreatePeriodPage extends StatefulWidget {
   const CreatePeriodPage({super.key});
@@ -112,7 +113,9 @@ class _CreatePeriodPageState extends State<CreatePeriodPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
+      ),
       ),
       body: PagePadding(
         constrainWidth: true,

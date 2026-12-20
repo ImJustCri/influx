@@ -13,6 +13,7 @@ import '../../../providers/periods/group_period_providers.dart';
 import '../../../theme.dart';
 import '../../../widgets/constrained_page.dart';
 import '../../../widgets/group/member_tile_admin_view.dart';
+import '../../../widgets/constrained_app_bar.dart';
 
 class GroupAdminSettings extends ConsumerStatefulWidget {
   final String name;
@@ -44,11 +45,13 @@ class _GroupAdminSettingsState extends ConsumerState<GroupAdminSettings> {
     final userId = Supabase.instance.client.auth.currentUser!.id;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         toolbarHeight: 72,
         centerTitle: false,
         elevation: 0,
         foregroundColor: Colors.white,
+      ),
       ),
       body: SingleChildScrollView(
         child: ConstrainedPage(

@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../providers/groups/groups_provider.dart';
 import '../../../providers/periods/group_period_providers.dart';
 import '../../../theme.dart';
+import '../../widgets/constrained_app_bar.dart';
 
 class EditGroupPage extends ConsumerStatefulWidget {
   final String groupId;
@@ -156,7 +157,8 @@ class _EditGroupPageState extends ConsumerState<EditGroupPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         toolbarHeight: 72,
         elevation: 0,
@@ -165,6 +167,7 @@ class _EditGroupPageState extends ConsumerState<EditGroupPage> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         centerTitle: false,
+      ),
       ),
       body: SingleChildScrollView(
         child: PagePadding(

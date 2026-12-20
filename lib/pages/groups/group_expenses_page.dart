@@ -9,6 +9,7 @@ import '../../providers/expenses/expenses_provider.dart';
 import '../../theme.dart';
 import '../../widgets/app_container.dart';
 import '../../widgets/charts/simple_trend_chart.dart';
+import '../../widgets/constrained_app_bar.dart';
 import '../../widgets/expenses/expense_category_bar.dart';
 import '../../widgets/settings_tile.dart';
 import '../../widgets/status_container.dart';
@@ -37,14 +38,16 @@ class _GroupExpensesPageState extends ConsumerState<GroupExpensesPage> {
     final userPeriodsAsync = ref.watch(groupPeriodProvider(widget.groupId));
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        title: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12.0),
+      appBar: ConstrainedAppBar(
+        appBar: AppBar(
+          toolbarHeight: 72,
+          title: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12.0),
+          ),
+          centerTitle: false,
+          elevation: 0,
+          foregroundColor: Colors.white,
         ),
-        centerTitle: false,
-        elevation: 0,
-        foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
         onRefresh: () async {
