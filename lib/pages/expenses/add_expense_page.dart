@@ -52,12 +52,15 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   @override
   void initState() {
     super.initState();
+
     isGroup = widget.initialIsGroup;
     selectedDateTime = DateTime.now();
+
     if (_isEditing) {
       _isInitializing = true;
       _loadExpense();
     }
+
     loadCategory();
   }
 
@@ -73,8 +76,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final result = await Supabase.instance.client.from('category').select();
 
     if (!mounted) return;
+
     setState(() {
-      categories = result.map((item) => CategoryModel.fromJson(item)).toList();
+      categories =
+          result.map((item) => CategoryModel.fromJson(item)).toList();
     });
   }
 
@@ -85,25 +90,36 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
           .select('*, category(*)')
           .eq('id', widget.expenseId!)
           .single();
+
       final categoryData = response['category'];
-      final category = categoryData is List ? categoryData.firstOrNull : categoryData;
+      final category =
+      categoryData is List ? categoryData.firstOrNull : categoryData;
 
       if (!mounted) return;
+
       setState(() {
         nameController.text = response['name'] as String? ?? '';
-        descriptionController.text = response['description'] as String? ?? '';
-        amountController.text = (response['amount'] as num?)?.toString() ?? '';
+        descriptionController.text =
+            response['description'] as String? ?? '';
+        amountController.text =
+            (response['amount'] as num?)?.toString() ?? '';
+
         selectedCategory = category == null
             ? null
-            : CategoryModel.fromJson(Map<String, dynamic>.from(category as Map));
+            : CategoryModel.fromJson(
+          Map<String, dynamic>.from(category as Map),
+        );
+
         isGroup = response['group_id'] != null;
         selectedGroupId = response['group_id'] as String?;
         isRecurring = response['isRecurring'] as bool? ?? false;
-        selectedDateTime = DateTime.parse(response['created_at'] as String).toLocal();
+        selectedDateTime =
+            DateTime.parse(response['created_at'] as String).toLocal();
         _isInitializing = false;
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() => _isInitializing = false);
       _showSnackBar('Errore durante il caricamento: $error');
       Navigator.of(context).pop();
@@ -131,6 +147,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final now = DateTime.now();
     final firstDate = DateTime(2000);
     var initialDate = selectedDateTime;
+
     if (initialDate.isBefore(firstDate)) initialDate = firstDate;
     if (initialDate.isAfter(now)) initialDate = now;
 
@@ -141,6 +158,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       lastDate: now,
       builder: _pickerBuilder,
     );
+
     if (pickedDate == null || !mounted) return;
 
     final pickedTime = await showTimePicker(
@@ -148,6 +166,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       initialTime: TimeOfDay.fromDateTime(selectedDateTime),
       builder: _pickerBuilder,
     );
+
     if (pickedTime == null || !mounted) return;
 
     final newDateTime = DateTime(
@@ -157,6 +176,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       pickedTime.hour,
       pickedTime.minute,
     );
+
     if (newDateTime.isAfter(DateTime.now())) {
       _showSnackBar('Non puoi inserire una spesa nel futuro');
       return;
@@ -186,6 +206,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             setState(() {
               selectedCategory = category;
             });
+
             Navigator.pop(context);
           },
         );
@@ -242,6 +263,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       if (result.total != null) {
         amountController.text = result.total!;
       }
+
       if (result.title != null) {
         nameController.text = result.title!;
       }
@@ -291,6 +313,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     try {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
+
       if (user == null) throw Exception('Utente non autenticato');
 
       final expenseData = <String, dynamic>{
@@ -309,6 +332,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             .update(expenseData)
             .eq('id', widget.expenseId!)
             .select('id');
+
         if (updatedRows.isEmpty) {
           throw Exception('Spesa non trovata o modifica non consentita');
         }
@@ -351,16 +375,21 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
 
   @override
   Widget build(BuildContext context) {
+    final sectionBorderSide = BorderSide(
+      color: AppColors.containerBorder,
+      width: 1,
+    );
+
     return Scaffold(
       appBar: ConstrainedAppBar(
         appBar: AppBar(
-        title: Text(_isEditing ? 'Modifica spesa' : 'Aggiungi Spesa'),
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(LucideIcons.x),
-          onPressed: () => Navigator.pop(context),
+          title: Text(_isEditing ? 'Modifica spesa' : 'Aggiungi Spesa'),
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(LucideIcons.x),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
-      ),
       ),
       body: PagePadding(
         constrainWidth: true,
@@ -374,236 +403,303 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                   spacing: 16,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Amount Input
-                    AppContainer(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 12,
-                        children: [
-                          Text(
-                            'Importo spesa',
-                            style: AppTypography.containerBody,
+                    Column(
+                      spacing: 0,
+                      children: [
+                        AppContainer(
+                          width: double.infinity,
+                          customBorderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(32),
+                            topRight: Radius.circular(32),
                           ),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                          border: Border(
+                            top: sectionBorderSide,
+                            left: sectionBorderSide,
+                            right: sectionBorderSide,
+                            bottom: BorderSide.none,
+                          ),
+                          child: Column(
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                            spacing: 12,
                             children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: amountController,
-                                  keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                                  style: AppTypography.budgetIndicator,
-                                  decoration: InputDecoration(
-                                    hintText: '0,00',
-                                    hintStyle: AppTypography.budgetIndicator
-                                        .copyWith(
-                                      color: AppColors.white
-                                          .withValues(alpha: 0.3),
-                                    ),
-                                    fillColor: Colors.transparent,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: EdgeInsets.zero,
-                                    isDense: true,
-                                  ),
-                                ),
-                              ),
                               Text(
-                                '€ ',
-                                style: AppTypography.budgetIndicator.copyWith(
-                                  color: AppColors.white.withValues(alpha: 0.6),
-                                ),
+                                'Importo spesa',
+                                style: AppTypography.containerBody,
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    InkWell(
-                      onTap: _selectDateTime,
-                      borderRadius: BorderRadius.circular(32),
-                      child: AppContainer(
-                        width: double.infinity,
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppColors.btnBackground
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                LucideIcons.calendar,
-                                size: 20,
-                                color: AppColors.btnBackground,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 2,
+                              Row(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.center,
                                 children: [
-                                  Text(
-                                    isRecurring
-                                        ? 'Data e ora di inizio'
-                                        : 'Data e ora della spesa',
-                                    style: AppTypography.containerBody.copyWith(
-                                      fontSize: 12,
-                                      color: AppColors.white
-                                          .withValues(alpha: 0.5),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: amountController,
+                                      keyboardType:
+                                      const TextInputType
+                                          .numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                      style:
+                                      AppTypography.budgetIndicator,
+                                      decoration: InputDecoration(
+                                        hintText: '0,00',
+                                        hintStyle: AppTypography
+                                            .budgetIndicator
+                                            .copyWith(
+                                          color: AppColors.white
+                                              .withValues(alpha: 0.3),
+                                        ),
+                                        fillColor: Colors.transparent,
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        contentPadding: EdgeInsets.zero,
+                                        isDense: true,
+                                      ),
                                     ),
                                   ),
                                   Text(
-                                    DateFormat('d MMMM yyyy • HH:mm', 'it_IT')
-                                        .format(selectedDateTime),
-                                    style: AppTypography.containerTitle,
+                                    '€ ',
+                                    style: AppTypography.budgetIndicator
+                                        .copyWith(
+                                      color: AppColors.white.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                            const Icon(
-                              LucideIcons.chevron_right,
-                              color: Colors.white54,
-                              size: 20,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
 
-                    // Name & Description
-                    AppContainer(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 8,
+                        AppContainer(
+                          width: double.infinity,
+                          customBorderRadius: BorderRadius.zero,
+                          border: Border(
+                            top: sectionBorderSide,
+                            left: sectionBorderSide,
+                            right: sectionBorderSide,
+                            bottom: BorderSide.none,
+                          ),
+                          child: Column(
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Nome',
-                                style: AppTypography.containerBody
-                              ),
-                              TextField(
-                                controller: nameController,
-                                style: AppTypography.containerTitle,
-                                decoration: InputDecoration(
-                                  hintText: 'Es. Pranzo, Benzina...',
-                                  hintStyle:
-                                  AppTypography.containerBody.copyWith(
-                                    color: AppColors.white
-                                        .withValues(alpha: 0.3),
+                              Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    'Nome',
+                                    style:
+                                    AppTypography.containerBody,
                                   ),
-                                  fillColor: Colors.transparent,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  contentPadding: EdgeInsets.zero,
-                                  isDense: true,
+                                  TextField(
+                                    controller: nameController,
+                                    style:
+                                    AppTypography.containerTitle,
+                                    decoration: InputDecoration(
+                                      hintText:
+                                      'Es. Pranzo, Benzina...',
+                                      hintStyle: AppTypography
+                                          .containerBody
+                                          .copyWith(
+                                        color: AppColors.white
+                                            .withValues(alpha: 0.3),
+                                      ),
+                                      fillColor: Colors.transparent,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Padding(
+                                padding:
+                                const EdgeInsets.symmetric(
+                                  vertical: 12.0,
                                 ),
+                                child: Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: AppColors.white
+                                      .withValues(alpha: 0.1),
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    'Descrizione',
+                                    style:
+                                    AppTypography.containerBody,
+                                  ),
+                                  TextField(
+                                    controller: descriptionController,
+                                    style:
+                                    AppTypography.containerTitle,
+                                    maxLines: 2,
+                                    decoration: InputDecoration(
+                                      hintText: 'Aggiungi note...',
+                                      hintStyle: AppTypography
+                                          .containerBody
+                                          .copyWith(
+                                        color: AppColors.white
+                                            .withValues(alpha: 0.3),
+                                      ),
+                                      fillColor: Colors.transparent,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12.0),
-                            child: Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: AppColors.white.withValues(alpha: 0.1),
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 8,
-                            children: [
-                              Text(
-                                'Descrizione',
-                                style: AppTypography.containerBody
-                              ),
-                              TextField(
-                                controller: descriptionController,
-                                style: AppTypography.containerTitle,
-                                maxLines: 2,
-                                decoration: InputDecoration(
-                                  hintText: 'Aggiungi note...',
-                                  hintStyle:
-                                  AppTypography.containerBody.copyWith(
-                                    color: AppColors.white
-                                        .withValues(alpha: 0.3),
-                                  ),
-                                  fillColor: Colors.transparent,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  contentPadding: EdgeInsets.zero,
-                                  isDense: true,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Category Selection
-                    GestureDetector(
-                      onTap: _showCategoryPicker,
-                      child: AppContainer(
-                        width: double.infinity,
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: selectedCategory != null
-                                    ? Color(int.parse(selectedCategory!.color,
-                                    radix: 16))
-                                    .withValues(alpha: 0.15)
-                                    : AppColors.btnBackground
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                selectedCategory != null
-                                    ? getIconFromName(selectedCategory!.icon)
-                                    : LucideIcons.tag,
-                                size: 20,
-                                color: selectedCategory != null
-                                    ? Color(int.parse(selectedCategory!.color,
-                                    radix: 16))
-                                    : AppColors.btnBackground,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                selectedCategory?.name ?? 'Seleziona Categoria',
-                                style: AppTypography.containerTitle.copyWith(
-                                  color: selectedCategory != null
-                                      ? AppColors.white
-                                      : AppColors.white.withValues(alpha: 0.5),
-                                ),
-                              ),
-                            ),
-                            const Icon(
-                              LucideIcons.chevron_down,
-                              color: Colors.white54,
-                              size: 20,
-                            ),
-                          ],
                         ),
-                      ),
+
+                        InkWell(
+                          onTap: _selectDateTime,
+                          borderRadius: BorderRadius.zero,
+                          child: AppContainer(
+                            width: double.infinity,
+                            customBorderRadius: BorderRadius.zero,
+                            border: Border(
+                              top: sectionBorderSide,
+                              left: sectionBorderSide,
+                              right: sectionBorderSide,
+                              bottom: BorderSide.none,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.btnBackground
+                                        .withValues(alpha: 0.15),
+                                    borderRadius:
+                                    BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    LucideIcons.calendar,
+                                    size: 20,
+                                    color: AppColors.btnBackground,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    spacing: 2,
+                                    children: [
+                                      Text(
+                                        DateFormat(
+                                          'd MMMM yyyy • HH:mm',
+                                          'it_IT',
+                                        ).format(selectedDateTime),
+                                        style: AppTypography
+                                            .containerTitle,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  LucideIcons.chevron_right,
+                                  color: Colors.white54,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        GestureDetector(
+                          onTap: _showCategoryPicker,
+                          child: AppContainer(
+                            width: double.infinity,
+                            customBorderRadius:
+                            const BorderRadius.only(
+                              bottomLeft: Radius.circular(32),
+                              bottomRight: Radius.circular(32),
+                            ),
+                            border: Border(
+                              top: sectionBorderSide,
+                              left: sectionBorderSide,
+                              right: sectionBorderSide,
+                              bottom: sectionBorderSide,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: selectedCategory != null
+                                        ? Color(
+                                      int.parse(
+                                        selectedCategory!.color,
+                                        radix: 16,
+                                      ),
+                                    ).withValues(alpha: 0.15)
+                                        : AppColors.btnBackground
+                                        .withValues(alpha: 0.15),
+                                    borderRadius:
+                                    BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    selectedCategory != null
+                                        ? getIconFromName(
+                                      selectedCategory!.icon,
+                                    )
+                                        : LucideIcons.tag,
+                                    size: 20,
+                                    color: selectedCategory != null
+                                        ? Color(
+                                      int.parse(
+                                        selectedCategory!.color,
+                                        radix: 16,
+                                      ),
+                                    )
+                                        : AppColors.btnBackground,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    selectedCategory?.name ??
+                                        'Seleziona Categoria',
+                                    style: AppTypography.containerTitle
+                                        .copyWith(
+                                      color: selectedCategory != null
+                                          ? AppColors.white
+                                          : AppColors.white.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const Icon(
+                                  LucideIcons.chevron_down,
+                                  color: Colors.white54,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
 
-                    // Recurring Expense Switch Card
                     AppContainer(
                       width: double.infinity,
                       child: Row(
@@ -640,13 +736,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                       ),
                     ),
 
-                    // Group Toggle + Selection
                     GroupSelectionSection(
                       isGroup: isGroup,
                       selectedGroupId: selectedGroupId,
                       onToggleChanged: (value) {
                         setState(() {
                           isGroup = value;
+
                           if (!isGroup) {
                             selectedGroupId = null;
                           }
@@ -662,10 +758,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                 ),
               ),
             ),
+
             const SizedBox(height: 24),
 
             if (!_isEditing) ...[
-              // Scan receipt
               Row(
                 spacing: 8,
                 children: [
@@ -688,7 +784,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               const SizedBox(height: 16),
             ],
 
-            // Save Button
             SizedBox(
               width: double.infinity,
               height: 48,
@@ -704,13 +799,17 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                   ),
                 )
                     : Text(
-                  _isEditing ? 'Salva modifiche' : 'Aggiungi spesa',
-                  style: AppTypography.containerTitle.copyWith(
+                  _isEditing
+                      ? 'Salva modifiche'
+                      : 'Aggiungi spesa',
+                  style:
+                  AppTypography.containerTitle.copyWith(
                     color: AppColors.white,
                   ),
                 ),
               ),
             ),
+
             const SizedBox(height: 16),
           ],
         ),
