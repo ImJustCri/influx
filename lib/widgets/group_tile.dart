@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:influx/widgets/app_container.dart';
 import '../theme.dart';
 
 class GroupTile extends StatelessWidget {
@@ -30,8 +31,8 @@ class GroupTile extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(32),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
+            child: AppContainer(
+              padding: EdgeInsetsGeometry.all(24),
               child: Row(
                 children: [
                   Expanded(
