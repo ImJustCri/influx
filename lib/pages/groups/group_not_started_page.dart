@@ -31,7 +31,8 @@ class GroupNotStartedPage extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<GroupNotStartedPage> createState() => _GroupNotStartedPageState();
+  ConsumerState<GroupNotStartedPage> createState() =>
+      _GroupNotStartedPageState();
 }
 
 class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
@@ -41,7 +42,8 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
 
   @override
   Widget build(BuildContext context) {
-    final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+    final currentUserId =
+        Supabase.instance.client.auth.currentUser?.id ?? '';
 
     final profileGroupAsync = ref.watch(
       fetchProfileGroupDetailsProvider(
@@ -49,7 +51,8 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
       ),
     );
 
-    final membersAsync = ref.watch(fetchGroupMembersProvider(widget.group.id));
+    final membersAsync =
+    ref.watch(fetchGroupMembersProvider(widget.group.id));
 
     final isAdmin = profileGroupAsync.maybeWhen(
       data: (data) => data != null && data['role'] == 'admin',
@@ -62,14 +65,19 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
         ? "Il gruppo non è ancora attivo. \n Prima di attivarlo, controlla che tutto sia stato impostato correttamente"
         : "Il gruppo non è ancora attivo. \n Ti invieremo una notifica quando verrà avviato";
 
+    final settingsBorderSide = BorderSide(
+      color: AppColors.containerBorder,
+      width: 1,
+    );
+
     return Scaffold(
       appBar: ConstrainedAppBar(
         appBar: AppBar(
-        toolbarHeight: 72,
-        centerTitle: false,
-        elevation: 0,
-        foregroundColor: Colors.white,
-      ),
+          toolbarHeight: 72,
+          centerTitle: false,
+          elevation: 0,
+          foregroundColor: Colors.white,
+        ),
       ),
       body: membersAsync.when(
         data: (members) => SingleChildScrollView(
@@ -91,7 +99,8 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
                             children: [
                               Center(
                                 child: CircleAvatar(
-                                  backgroundColor: AppColors.backgroundAccent,
+                                  backgroundColor:
+                                  AppColors.backgroundAccent,
                                   radius: 48,
                                   child: const Icon(
                                     LucideIcons.clock,
@@ -110,8 +119,10 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
                               Text(
                                 subtitle,
                                 textAlign: TextAlign.center,
-                                style: AppTypography.pageSubtitle.copyWith(
-                                  color: AppColors.white.withValues(alpha: 0.7),
+                                style:
+                                AppTypography.pageSubtitle.copyWith(
+                                  color: AppColors.white
+                                      .withValues(alpha: 0.7),
                                 ),
                               ),
                             ],
@@ -119,167 +130,221 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
                         ),
                         const SizedBox(height: 24),
 
-                        if (canManageGroup) ...[
-                          SettingsTile(
-                            icon: LucideIcons.key,
-                            title: "Vedi codice di ingresso",
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                builder: (BuildContext context) {
-                                  return Padding(
-                                    padding: const EdgeInsets.all(24.0),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          "Codice di ingresso",
-                                          style: AppTypography.containerTitle,
+                        if (canManageGroup)
+                          Column(
+                            spacing: 0,
+                            children: [
+                              SettingsTile(
+                                icon: LucideIcons.key,
+                                title: "Vedi codice di ingresso",
+                                customBorderRadius:
+                                const BorderRadius.only(
+                                  topLeft: Radius.circular(32),
+                                  topRight: Radius.circular(32),
+                                ),
+                                border: Border(
+                                  top: settingsBorderSide,
+                                  left: settingsBorderSide,
+                                  right: settingsBorderSide,
+                                  bottom: BorderSide.none,
+                                ),
+                                onTap: () {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (BuildContext context) {
+                                      return Padding(
+                                        padding: const EdgeInsets.all(24.0),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              "Codice di ingresso",
+                                              style: AppTypography
+                                                  .containerTitle,
+                                            ),
+                                            Text(
+                                              "${widget.group.inviteCode}",
+                                              style: AppTypography
+                                                  .budgetIndicator
+                                                  .copyWith(
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            QrImageView(
+                                              data:
+                                              "${widget.group.inviteCode}",
+                                              eyeStyle: const QrEyeStyle(
+                                                eyeShape:
+                                                QrEyeShape.square,
+                                                color: Colors.white,
+                                              ),
+                                              dataModuleStyle:
+                                              const QrDataModuleStyle(
+                                                dataModuleShape:
+                                                QrDataModuleShape.square,
+                                                color: Colors.white,
+                                              ),
+                                              size: 192,
+                                            ),
+                                            const SizedBox(height: 24),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton(
+                                                onPressed: () =>
+                                                    Navigator.of(context)
+                                                        .pop(),
+                                                child: const Text("Chiudi"),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 24),
+                                          ],
                                         ),
-                                        Text(
-                                          "${widget.group.inviteCode}",
-                                          style: AppTypography.budgetIndicator.copyWith(
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        QrImageView(
-                                          data: "${widget.group.inviteCode}",
-                                          eyeStyle: const QrEyeStyle(
-                                            eyeShape: QrEyeShape.square,
-                                            color: Colors.white,
-                                          ),
-                                          dataModuleStyle: const QrDataModuleStyle(
-                                            dataModuleShape: QrDataModuleShape.square,
-                                            color: Colors.white,
-                                          ),
-                                          size: 192,
-                                        ),
-                                        const SizedBox(height: 24),
-                                        SizedBox(
-                                          width: double.infinity,
-                                          child: ElevatedButton(
-                                            onPressed: () => Navigator.of(context).pop(),
-                                            child: const Text("Chiudi"),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 24),
-                                      ],
-                                    ),
+                                      );
+                                    },
                                   );
                                 },
-                              );
-                            },
-                          ),
-
-                          SettingsTile(
-                            icon: LucideIcons.pencil,
-                            title: "Modifica gruppo",
-                            onTap: () async {
-                              final result = await Navigator.push<Map<String, dynamic>>(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => EditGroupPage(
-                                    groupId: widget.group.id,
-                                    initialName: widget.group.name,
-                                    memberCount: widget.memberCount,
-                                  ),
+                              ),
+                              SettingsTile(
+                                icon: LucideIcons.pencil,
+                                title: "Modifica gruppo",
+                                customBorderRadius: BorderRadius.zero,
+                                border: Border(
+                                  top: settingsBorderSide,
+                                  left: settingsBorderSide,
+                                  right: settingsBorderSide,
+                                  bottom: BorderSide.none,
                                 ),
-                              );
-
-                              if (result != null) {
-                                setState(() {
-                                  totalBudget = result['totalBudget'] ?? 0.0;
-                                  perCapitaBudget = result['perCapitaBudget'] ?? 0.0;
-                                  selectedEndDate = result['endDate'];
-                                });
-                              }
-                            },
-                          ),
-
-                          SettingsTile(
-                            icon: LucideIcons.circle_power,
-                            title: "Attiva gruppo",
-                            onTap: () async {
-                              if (totalBudget <= 0 || perCapitaBudget <= 0) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Imposta un budget valido nella pagina "Modifica gruppo" prima di attivare.',
+                                onTap: () async {
+                                  final result =
+                                  await Navigator.push<
+                                      Map<String, dynamic>>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => EditGroupPage(
+                                        groupId: widget.group.id,
+                                        initialName: widget.group.name,
+                                        memberCount: widget.memberCount,
+                                      ),
                                     ),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                                return;
-                              }
+                                  );
 
-                              if (selectedEndDate == null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Seleziona la data di fine periodo nella pagina "Modifica gruppo".',
-                                    ),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                                return;
-                              }
-
-                              String message;
-                              bool isSuccess = false;
-
-                              try {
-                                await supabase
-                                    .from('group')
-                                    .update({'status': 'active'})
-                                    .eq('id', widget.group.id);
-
-                                await supabase.from('groupPeriod').insert({
-                                  'group_id': widget.group.id,
-                                  'budget': totalBudget,
-                                  'perCapitaBudget': perCapitaBudget,
-                                  'endDate': selectedEndDate!.toIso8601String(),
-                                  'isActive': true,
-                                });
-
-                                message = "Gruppo attivato con successo.";
-                                isSuccess = true;
-                              } catch (error) {
-                                message = "Errore: $error";
-                              }
-
-                              if (context.mounted) {
-                                showDialog(
-                                  context: context,
-                                  builder: (dialogContext) {
-                                    return AlertDialog(
-                                      title: const Text("Risultato"),
-                                      content: Text(message),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () {
-                                            Navigator.of(dialogContext).pop();
-                                            if (isSuccess && context.mounted) {
-                                              Navigator.of(context).pop();
-                                            }
-                                          },
-                                          child: const Text('OK'),
+                                  if (result != null) {
+                                    setState(() {
+                                      totalBudget =
+                                          result['totalBudget'] ?? 0.0;
+                                      perCapitaBudget =
+                                          result['perCapitaBudget'] ?? 0.0;
+                                      selectedEndDate = result['endDate'];
+                                    });
+                                  }
+                                },
+                              ),
+                              SettingsTile(
+                                icon: LucideIcons.circle_power,
+                                title: "Attiva gruppo",
+                                customBorderRadius:
+                                const BorderRadius.only(
+                                  bottomLeft: Radius.circular(32),
+                                  bottomRight: Radius.circular(32),
+                                ),
+                                border: Border(
+                                  top: settingsBorderSide,
+                                  left: settingsBorderSide,
+                                  right: settingsBorderSide,
+                                  bottom: settingsBorderSide,
+                                ),
+                                onTap: () async {
+                                  if (totalBudget <= 0 ||
+                                      perCapitaBudget <= 0) {
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Imposta un budget valido nella pagina "Modifica gruppo" prima di attivare.',
                                         ),
-                                      ],
+                                        backgroundColor: Colors.redAccent,
+                                      ),
                                     );
-                                  },
-                                );
-                              }
-                            },
+                                    return;
+                                  }
+
+                                  if (selectedEndDate == null) {
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Seleziona la data di fine periodo nella pagina "Modifica gruppo".',
+                                        ),
+                                        backgroundColor: Colors.redAccent,
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  String message;
+                                  bool isSuccess = false;
+
+                                  try {
+                                    await supabase
+                                        .from('group')
+                                        .update({'status': 'active'})
+                                        .eq('id', widget.group.id);
+
+                                    await supabase
+                                        .from('groupPeriod')
+                                        .insert({
+                                      'group_id': widget.group.id,
+                                      'budget': totalBudget,
+                                      'perCapitaBudget': perCapitaBudget,
+                                      'endDate': selectedEndDate!
+                                          .toIso8601String(),
+                                      'isActive': true,
+                                    });
+
+                                    message =
+                                    "Gruppo attivato con successo.";
+                                    isSuccess = true;
+                                  } catch (error) {
+                                    message = "Errore: $error";
+                                  }
+
+                                  if (context.mounted) {
+                                    showDialog(
+                                      context: context,
+                                      builder: (dialogContext) {
+                                        return AlertDialog(
+                                          title: const Text("Risultato"),
+                                          content: Text(message),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () {
+                                                Navigator.of(dialogContext)
+                                                    .pop();
+                                                if (isSuccess &&
+                                                    context.mounted) {
+                                                  Navigator.of(context)
+                                                      .pop();
+                                                }
+                                              },
+                                              child: const Text('OK'),
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
                           ),
-                          // const SizedBox(height: 8),
-                        ],
 
                         if (widget.isUserGroupOwner)
                           DeleteGroupTile(
                             groupId: widget.group.id,
                             groupName: widget.group.name,
-                            onDeleted: () => Navigator.of(context).pop(true),
+                            onDeleted: () =>
+                                Navigator.of(context).pop(true),
                           )
                         else
                           LeaveGroupTile(
@@ -288,17 +353,71 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
                             onLeft: () => Navigator.of(context).pop(true),
                           ),
 
-                        AppContainer(
-                          padding: EdgeInsets.zero,
-                          child: Column(
-                            children: List.generate(
-                              members.length,
-                                  (index) => MemberTileView(
-                                member: members[index],
-                                groupId: widget.group.id,
-                                creatorId: widget.group.creatorId,
-                              ),
+                        Theme(
+                          data: Theme.of(context).copyWith(
+                            dividerColor: Colors.transparent,
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            splashFactory: NoSplash.splashFactory,
+                          ),
+                          child: ExpansionTile(
+                            initiallyExpanded: true,
+                            tilePadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
                             ),
+                            childrenPadding:
+                            const EdgeInsets.only(bottom: 8),
+                            title: const Row(
+                              spacing: 8,
+                              children: [
+                                Icon(LucideIcons.users, size: 16),
+                                Text(
+                                  'Membri del gruppo',
+                                  style: AppTypography.containerTitle,
+                                ),
+                              ],
+                            ),
+                            children:
+                            List.generate(members.length, (index) {
+                              final member = members[index];
+                              final isFirst = index == 0;
+                              final isLast = index == members.length - 1;
+                              final borderSide = BorderSide(
+                                color: AppColors.containerBorder,
+                                width: 1,
+                              );
+
+                              return AppContainer(
+                                customBorderRadius: BorderRadius.only(
+                                  topLeft: isFirst
+                                      ? const Radius.circular(32)
+                                      : Radius.zero,
+                                  topRight: isFirst
+                                      ? const Radius.circular(32)
+                                      : Radius.zero,
+                                  bottomLeft: isLast
+                                      ? const Radius.circular(32)
+                                      : Radius.zero,
+                                  bottomRight: isLast
+                                      ? const Radius.circular(32)
+                                      : Radius.zero,
+                                ),
+                                border: Border(
+                                  top: borderSide,
+                                  left: borderSide,
+                                  right: borderSide,
+                                  bottom: isLast
+                                      ? borderSide
+                                      : BorderSide.none,
+                                ),
+                                padding: EdgeInsets.zero,
+                                child: MemberTileView(
+                                  member: member,
+                                  groupId: widget.group.id,
+                                  creatorId: widget.group.creatorId,
+                                ),
+                              );
+                            }),
                           ),
                         ),
                       ],
@@ -310,7 +429,7 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
           ),
         ),
         loading: () => const Center(
-          child: FullPageLoading()
+          child: FullPageLoading(),
         ),
         error: (error, stackTrace) => Center(
           child: Padding(
