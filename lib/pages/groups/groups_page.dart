@@ -128,55 +128,43 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (activeGroups.isNotEmpty) ...[
-                          AppContainer(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(bottom: 16.0),
-                                  child: Row(
-                                    spacing: 8,
-                                    children: [
-                                      Icon(LucideIcons.zap, size: 16),
-                                      Text(
-                                        'Attivi',
-                                        style: AppTypography.containerTitle,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                ResponsiveCardGrid(
-                                  minCardWidth: 280,
-                                  children: activeGroups
-                                      .map((group) => _buildGroupTile(context, ref, group, userId))
-                                      .toList(),
-                                ),
-                              ],
-                            ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ResponsiveCardGrid(
+                                minCardWidth: 280,
+                                children: activeGroups
+                                    .map((group) => _buildGroupTile(context, ref, group, userId))
+                                    .toList(),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 24),
                         ],
 
                         if (creationGroups.isNotEmpty) ...[
-                          AppContainer(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(bottom: 16.0),
-                                  child: Row(
-                                    spacing: 8,
-                                    children: [
-                                      Icon(LucideIcons.clock, size: 16),
-                                      Text(
-                                        'In attesa',
-                                        style: AppTypography.containerTitle,
-                                      ),
-                                    ],
+                          Theme(
+                            data: Theme.of(context).copyWith(
+                              dividerColor: Colors.transparent,
+                              splashColor: Colors.transparent,
+                              highlightColor: Colors.transparent,
+                              splashFactory: NoSplash.splashFactory,
+                            ),
+                            child: ExpansionTile(
+                              initiallyExpanded: false,
+                              tilePadding: EdgeInsets.zero,
+                              childrenPadding: const EdgeInsets.only(bottom: 16),
+                              title: const Row(
+                                spacing: 8,
+                                children: [
+                                  Icon(LucideIcons.clock, size: 16),
+                                  Text(
+                                    'Non ancora attivi',
+                                    style: AppTypography.containerTitle,
                                   ),
-                                ),
+                                ],
+                              ),
+                              children: [
                                 ResponsiveCardGrid(
                                   minCardWidth: 280,
                                   children: creationGroups
