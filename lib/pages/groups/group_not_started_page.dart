@@ -272,7 +272,7 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
                               }
                             },
                           ),
-                          const SizedBox(height: 8),
+                          // const SizedBox(height: 8),
                         ],
 
                         if (widget.isUserGroupOwner)
