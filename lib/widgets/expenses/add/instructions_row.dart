@@ -7,17 +7,23 @@ class InstructionRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final BorderRadiusGeometry? customBorderRadius;
+  final Border? border;
 
-  const InstructionRow(
-      {super.key,
+  const InstructionRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.customBorderRadius,
+    this.border,
   });
 
   @override
   Widget build(BuildContext context) {
     return AppContainer(
+      customBorderRadius: customBorderRadius,
+      border: border,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
