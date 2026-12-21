@@ -9,10 +9,17 @@ class ScanInstructionsModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderSide = BorderSide(
+      color: AppColors.containerBorder,
+      width: 1,
+    );
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.backgroundAccent,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
       ),
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -25,26 +32,60 @@ class ScanInstructionsModal extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-          InstructionRow(
-            icon: LucideIcons.file_check,
-            title: 'Scontrino integro',
-            subtitle: 'Assicurati che non sia stropicciato o piegato.',
+
+          Column(
+            spacing: 0,
+            children: [
+              InstructionRow(
+                icon: LucideIcons.file_check,
+                title: 'Scontrino integro',
+                subtitle:
+                'Assicurati che non sia stropicciato o piegato.',
+                customBorderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(32),
+                  topRight: Radius.circular(32),
+                ),
+                border: Border(
+                  top: borderSide,
+                  left: borderSide,
+                  right: borderSide,
+                  bottom: BorderSide.none,
+                ),
+              ),
+              InstructionRow(
+                icon: LucideIcons.ruler,
+                title: 'Lunghezza contenuta',
+                subtitle:
+                'Scontrini troppo lunghi potrebbero non venire letti correttamente.',
+                customBorderRadius: BorderRadius.zero,
+                border: Border(
+                  top: borderSide,
+                  left: borderSide,
+                  right: borderSide,
+                  bottom: BorderSide.none,
+                ),
+              ),
+              InstructionRow(
+                icon: LucideIcons.sun,
+                title: 'Buona illuminazione',
+                subtitle:
+                'Inquadra lo scontrino in un ambiente ben illuminato.',
+                customBorderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+                border: Border(
+                  top: borderSide,
+                  left: borderSide,
+                  right: borderSide,
+                  bottom: borderSide,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          InstructionRow(
-            icon: LucideIcons.ruler,
-            title: 'Lunghezza contenuta',
-            subtitle: 'Scontrini troppo lunghi potrebbero non venire letti correttamente.',
-          ),
-          const SizedBox(height: 12),
-          InstructionRow(
-            icon: LucideIcons.sun,
-            title: 'Buona illuminazione',
-            subtitle: 'Inquadra lo scontrino in un ambiente ben illuminato.',
-          ),
+
           const SizedBox(height: 28),
 
-          // Bottone d'azione
           SizedBox(
             width: double.infinity,
             height: 48,
