@@ -217,6 +217,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
               currentUserId: userId,
               memberCount: memberCount,
               embedded: true,
+              onGroupRemoved: () {
+                if (mounted) {
+                  setState(() => _selectedGroupId = null);
+                }
+              },
             );
           },
         );

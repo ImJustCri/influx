@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:influx/models/category.dart';
+import 'package:influx/providers/expenses/expenses_provider.dart';
+import 'package:influx/providers/expenses/total_expenses_provider.dart';
 import 'package:influx/services/ocr_service.dart';
 import 'package:influx/widgets/app_container.dart';
 import 'package:influx/widgets/settings_tile.dart';
@@ -16,10 +18,12 @@ import '../../widgets/constrained_app_bar.dart';
 
 class AddExpensePage extends ConsumerStatefulWidget {
   final bool initialIsGroup;
+  final String? expenseId;
 
   const AddExpensePage({
     super.key,
     this.initialIsGroup = false,
+    this.expenseId,
   });
 
   @override
@@ -36,6 +40,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   bool isRecurring = false;
   String? selectedGroupId;
   bool _isLoading = false;
+  bool _isInitializing = false;
+
+  bool get _isEditing => widget.expenseId != null;
 
   List<CategoryModel> categories = [];
   CategoryModel? selectedCategory;
@@ -44,6 +51,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   void initState() {
     super.initState();
     isGroup = widget.initialIsGroup;
+    if (_isEditing) {
+      _isInitializing = true;
+      _loadExpense();
+    }
     loadCategory();
   }
 
@@ -58,9 +69,41 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   Future<void> loadCategory() async {
     final result = await Supabase.instance.client.from('category').select();
 
+    if (!mounted) return;
     setState(() {
       categories = result.map((item) => CategoryModel.fromJson(item)).toList();
     });
+  }
+
+  Future<void> _loadExpense() async {
+    try {
+      final response = await Supabase.instance.client
+          .from('expense')
+          .select('*, category(*)')
+          .eq('id', widget.expenseId!)
+          .single();
+      final categoryData = response['category'];
+      final category = categoryData is List ? categoryData.firstOrNull : categoryData;
+
+      if (!mounted) return;
+      setState(() {
+        nameController.text = response['name'] as String? ?? '';
+        descriptionController.text = response['description'] as String? ?? '';
+        amountController.text = (response['amount'] as num?)?.toString() ?? '';
+        selectedCategory = category == null
+            ? null
+            : CategoryModel.fromJson(Map<String, dynamic>.from(category as Map));
+        isGroup = response['group_id'] != null;
+        selectedGroupId = response['group_id'] as String?;
+        isRecurring = response['isRecurring'] as bool? ?? false;
+        _isInitializing = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isInitializing = false);
+      _showSnackBar('Errore durante il caricamento: $error');
+      Navigator.of(context).pop();
+    }
   }
 
   void _showScanInstructions() {
@@ -182,21 +225,38 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
 
     try {
-      final user = Supabase.instance.client.auth.currentUser;
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
       if (user == null) throw Exception('Utente non autenticato');
 
-      final expenseData = {
-        'profile_id': user.id,
+      final expenseData = <String, dynamic>{
         'name': name,
         'description': descriptionController.text.trim(),
         'category_id': selectedCategory!.id,
         'group_id': isGroup ? selectedGroupId : null,
         'amount': amount,
         'isRecurring': isRecurring,
-        'created_at': DateTime.now().toIso8601String(),
       };
 
-      await Supabase.instance.client.from('expense').insert(expenseData);
+      if (_isEditing) {
+        await client
+            .from('expense')
+            .update(expenseData)
+            .eq('id', widget.expenseId!);
+      } else {
+        expenseData['profile_id'] = user.id;
+        expenseData['created_at'] = DateTime.now().toIso8601String();
+        await client.from('expense').insert(expenseData);
+      }
+
+      ref.invalidate(activePeriodExpensesProvider);
+      ref.invalidate(totalExpensesProvider);
+      ref.invalidate(fetchExpensesByGroupProvider);
+      ref.invalidate(fetchExpensesByCategoryGroupProvider);
+      ref.invalidate(fetchExpensesByUserAndGroupProvider);
+      ref.invalidate(fetchLatestInactivePeriodExpenses);
+      ref.invalidate(fetchInactivePeriodExpensesByCategory);
+      ref.invalidate(totalGroupExpensesProvider);
 
       if (!mounted) return;
 
@@ -226,7 +286,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     return Scaffold(
       appBar: ConstrainedAppBar(
         appBar: AppBar(
-        title: const Text('Aggiungi Spesa'),
+        title: Text(_isEditing ? 'Modifica spesa' : 'Aggiungi Spesa'),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(LucideIcons.x),
@@ -236,7 +296,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       ),
       body: PagePadding(
         constrainWidth: true,
-        child: Column(
+        child: _isInitializing
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
@@ -480,27 +542,29 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             ),
             const SizedBox(height: 24),
 
-            // Scan receipt
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: SettingsTile(
-                    icon: LucideIcons.qr_code,
-                    title: 'Scansiona scontrino',
-                    onTap: _handleOcrScan,
+            if (!_isEditing) ...[
+              // Scan receipt
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: SettingsTile(
+                      icon: LucideIcons.qr_code,
+                      title: 'Scansiona scontrino',
+                      onTap: _handleOcrScan,
+                    ),
                   ),
-                ),
-                AppContainer(
-                  padding: const EdgeInsets.all(4),
-                  child: IconButton(
-                    icon: const Icon(LucideIcons.info),
-                    onPressed: _showScanInstructions,
+                  AppContainer(
+                    padding: const EdgeInsets.all(4),
+                    child: IconButton(
+                      icon: const Icon(LucideIcons.info),
+                      onPressed: _showScanInstructions,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Save Button
             SizedBox(
@@ -518,7 +582,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                   ),
                 )
                     : Text(
-                  'Aggiungi spesa',
+                  _isEditing ? 'Salva modifiche' : 'Aggiungi spesa',
                   style: AppTypography.containerTitle.copyWith(
                     color: AppColors.white,
                   ),

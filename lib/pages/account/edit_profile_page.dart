@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:influx/repositories/profile_repository.dart';
@@ -339,6 +340,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   height: 56,
                   child: TextFormField(
                     controller: _nameController,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(14),
+                    ],
                     // decoration: InputDecoration(
                     //   filled: true,
                     //   fillColor: AppColors.inputBackground,
@@ -361,8 +365,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                       if (value == null || value.trim().isEmpty) {
                         return 'Inserisci un nome valido';
                       }
-                      if (value.trim().length >= 15) {
-                        return 'Il nome deve essere inferiore a 15 caratteri';
+                      if (value.trim().length > 14) {
+                        return 'Il nome deve contenere al massimo 14 caratteri';
                       }
                       return null;
                     },

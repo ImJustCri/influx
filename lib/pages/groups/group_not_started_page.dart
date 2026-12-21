@@ -12,6 +12,8 @@ import '../../providers/groups/group_members_provider.dart';
 import '../../providers/groups/groups_provider.dart';
 import '../../theme.dart';
 import '../../widgets/app_container.dart';
+import '../../widgets/group/delete_group_tile.dart';
+import '../../widgets/group/leave_group_tile.dart';
 import '../../widgets/group/members_tile_view.dart';
 import '../../widgets/settings_tile.dart';
 import '../../widgets/constrained_app_bar.dart';
@@ -272,6 +274,19 @@ class _GroupNotStartedPageState extends ConsumerState<GroupNotStartedPage> {
                           ),
                           const SizedBox(height: 8),
                         ],
+
+                        if (widget.isUserGroupOwner)
+                          DeleteGroupTile(
+                            groupId: widget.group.id,
+                            groupName: widget.group.name,
+                            onDeleted: () => Navigator.of(context).pop(true),
+                          )
+                        else
+                          LeaveGroupTile(
+                            groupId: widget.group.id,
+                            groupName: widget.group.name,
+                            onLeft: () => Navigator.of(context).pop(true),
+                          ),
 
                         AppContainer(
                           padding: EdgeInsets.zero,
