@@ -14,6 +14,7 @@ class SettingsTile extends StatelessWidget {
   final Color? splashColor;
   final Color? highlightColor;
   final double borderRadius;
+  final BorderRadius? customBorderRadius;
   final Border? border;
   final List<BoxShadow>? boxShadow;
 
@@ -30,19 +31,23 @@ class SettingsTile extends StatelessWidget {
     this.splashColor,
     this.highlightColor,
     this.borderRadius = 32,
+    this.customBorderRadius,
     this.border,
     this.boxShadow,
   });
 
   @override
   Widget build(BuildContext context) {
+    final resolvedBorderRadius =
+        customBorderRadius ?? BorderRadius.circular(borderRadius);
+
     return Material(
       color: Colors.transparent,
       child: Container(
         margin: margin,
         decoration: BoxDecoration(
           color: color ?? AppColors.containerBackground,
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: resolvedBorderRadius,
           border: border ??
               Border.all(
                 color: AppColors.containerBorder,
@@ -57,7 +62,7 @@ class SettingsTile extends StatelessWidget {
           },
           splashColor: splashColor,
           highlightColor: highlightColor,
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: resolvedBorderRadius,
           child: Padding(
             padding: padding,
             child: Row(
