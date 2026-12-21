@@ -239,10 +239,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       };
 
       if (_isEditing) {
-        await client
+        final updatedRows = await client
             .from('expense')
             .update(expenseData)
-            .eq('id', widget.expenseId!);
+            .eq('id', widget.expenseId!)
+            .select('id');
+        if (updatedRows.isEmpty) {
+          throw Exception('Spesa non trovata o modifica non consentita');
+        }
       } else {
         expenseData['profile_id'] = user.id;
         expenseData['created_at'] = DateTime.now().toIso8601String();
