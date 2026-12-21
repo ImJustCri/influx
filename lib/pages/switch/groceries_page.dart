@@ -21,6 +21,7 @@ class GroceriesPage extends StatefulWidget {
 
 class _GroceriesPageState extends State<GroceriesPage> {
   final TextEditingController _searchController = TextEditingController();
+
   List<GroceryProduct> _searchResults = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -32,114 +33,141 @@ class _GroceriesPageState extends State<GroceriesPage> {
   }
 
   Future<void> _launchOpenFoodFactsUrl() async {
-    final Uri url = Uri.parse('https://world.openfoodfacts.org');
-    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-      debugPrint('Could not launch $url');
+    final uri = Uri.parse('https://world.openfoodfacts.org');
+
+    if (!await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    )) {
+      debugPrint('Could not launch $uri');
     }
   }
 
   Future<void> _searchProduct(String query) async {
     final cleanQuery = query.trim();
+
     if (cleanQuery.isEmpty) {
-      setState(() {
-        _searchResults = [];
-        _errorMessage = null;
-      });
+      if (mounted) {
+        setState(() {
+          _searchResults = [];
+          _errorMessage = null;
+          _isLoading = false;
+        });
+      }
       return;
     }
 
     setState(() {
-      _isLoading = true;
+      _searchResults = [];
       _errorMessage = null;
+      _isLoading = true;
     });
 
     try {
-      // check if inserted product is a barcode
       final product = GroceriesService.looksLikeBarcode(cleanQuery)
           ? await GroceriesService.searchByBarcode(cleanQuery)
           : null;
 
       if (product != null) {
-        if (mounted) {
-          _selectProduct(product);
-        }
-      } else {
-        final results = await GroceriesService.searchByKeyword(cleanQuery);
+        if (!mounted) return;
+
         setState(() {
-          _searchResults = results;
-          if (results.isEmpty) {
-            _errorMessage = 'Nessun prodotto trovato';
-          }
+          _isLoading = false;
         });
+
+        _selectProduct(product);
+        return;
       }
-    } on OpenFoodFactsRateLimitException {
+
+      final results =
+      await GroceriesService.searchByKeyword(cleanQuery);
+
+      if (!mounted) return;
+
       setState(() {
-        _errorMessage = 'Troppe richieste a Open Food Facts. Riprova tra un minuto.';
+        _searchResults = results;
+        _isLoading = false;
+
+        if (results.isEmpty) {
+          _errorMessage = 'Nessun prodotto trovato';
+        }
+      });
+    } on OpenFoodFactsRateLimitException {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage =
+        'Troppe richieste a Open Food Facts. '
+            'Riprova tra un minuto.';
+        _isLoading = false;
       });
     } on OpenFoodFactsServiceException {
+      if (!mounted) return;
+
       setState(() {
-        _errorMessage = 'Open Food Facts non risponde al momento. Riprova tra poco.';
+        _errorMessage =
+        'Open Food Facts non risponde al momento. '
+            'Riprova tra poco.';
+        _isLoading = false;
       });
-    } catch (e) {
+    } catch (error) {
+      if (!mounted) return;
+
       setState(() {
-        _errorMessage = 'Errore nella ricerca: $e';
-      });
-    } finally {
-      setState(() {
+        _errorMessage = 'Errore nella ricerca: $error';
         _isLoading = false;
       });
     }
   }
 
   void _scanBarcode() {
+    final controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      facing: CameraFacing.back,
+    );
+
+    var isProcessing = false;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.backgroundColor,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(20),
+        ),
       ),
       builder: (modalContext) {
-        bool isProcessing = false;
-
         return FractionallySizedBox(
           heightFactor: 0.8,
-          child: Column(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(24),
-                  ),
-                  child: MobileScanner(
-                    controller: MobileScannerController(
-                      detectionSpeed: DetectionSpeed.noDuplicates,
-                      facing: CameraFacing.back,
-                    ),
-                    onDetect: (capture) {
-                      if (isProcessing) return;
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(20),
+            ),
+            child: MobileScanner(
+              controller: controller,
+              onDetect: (capture) {
+                if (isProcessing) return;
 
-                      final List<Barcode> barcodes = capture.barcodes;
-                      for (final barcode in barcodes) {
-                        final String? rawValue = barcode.rawValue;
-                        if (rawValue != null && rawValue.isNotEmpty) {
-                          isProcessing = true;
-                          Navigator.pop(modalContext);
+                for (final barcode in capture.barcodes) {
+                  final rawValue = barcode.rawValue;
 
-                          _searchController.text = rawValue;
-                          _searchProduct(rawValue);
-                          break;
-                        }
-                      }
-                    },
-                  ),
-                ),
-              ),
-            ],
+                  if (rawValue != null && rawValue.isNotEmpty) {
+                    isProcessing = true;
+
+                    Navigator.pop(modalContext);
+
+                    _searchController.text = rawValue;
+                    _searchProduct(rawValue);
+                    break;
+                  }
+                }
+              },
+            ),
           ),
         );
       },
-    );
+    ).whenComplete(controller.dispose);
   }
 
   void _selectProduct(GroceryProduct product) {
@@ -148,38 +176,76 @@ class _GroceriesPageState extends State<GroceriesPage> {
       isScrollControlled: true,
       backgroundColor: AppColors.backgroundColor,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(20),
+        ),
       ),
       builder: (modalContext) {
-        bool isModalLoading = true;
-        List<GroceryProduct> ecoAlternatives = [];
+        GroceryProduct currentProduct = product;
+        var isModalLoading = true;
+        var ecoAlternatives = <GroceryProduct>[];
         String? ecoErrorMessage;
-        bool hasFetched = false;
+        var hasFetched = false;
 
         return StatefulBuilder(
           builder: (context, setModalState) {
+            Future<void> loadAlternatives(
+                GroceryProduct target,
+                ) async {
+              setModalState(() {
+                currentProduct = target;
+                isModalLoading = true;
+                ecoErrorMessage = null;
+                ecoAlternatives = [];
+              });
+
+              try {
+                final alternatives =
+                await GroceriesService.getEcoFriendlyAlternatives(
+                  target,
+                );
+
+                if (!modalContext.mounted) return;
+
+                setModalState(() {
+                  ecoAlternatives = alternatives;
+                  isModalLoading = false;
+                });
+              } on OpenFoodFactsRateLimitException {
+                if (!modalContext.mounted) return;
+
+                setModalState(() {
+                  ecoErrorMessage =
+                  'Troppe richieste a Open Food Facts. '
+                      'Riprova tra un minuto.';
+                  isModalLoading = false;
+                });
+              } on OpenFoodFactsServiceException {
+                if (!modalContext.mounted) return;
+
+                setModalState(() {
+                  ecoErrorMessage =
+                  'Open Food Facts non risponde al momento. '
+                      'Riprova tra poco.';
+                  isModalLoading = false;
+                });
+              } catch (error) {
+                if (!modalContext.mounted) return;
+
+                setModalState(() {
+                  ecoErrorMessage =
+                  'Errore nel caricamento delle alternative';
+                  isModalLoading = false;
+                });
+              }
+            }
+
             if (!hasFetched) {
               hasFetched = true;
-              GroceriesService.getEcoFriendlyAlternatives(product)
-                  .then((alternatives) {
+
+              WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (modalContext.mounted) {
-                  setModalState(() {
-                    ecoAlternatives = alternatives;
-                    isModalLoading = false;
-                  });
-                }
-              }).catchError((e) {
-                if (modalContext.mounted) {
-                  setModalState(() {
-                    if (e is OpenFoodFactsRateLimitException) {
-                      ecoErrorMessage = 'Troppe richieste a Open Food Facts. Riprova tra un minuto.';
-                    } else if (e is OpenFoodFactsServiceException) {
-                      ecoErrorMessage = 'Open Food Facts non risponde al momento. Riprova tra poco.';
-                    } else {
-                      ecoErrorMessage = 'Errore nel caricamento delle alternative';
-                    }
-                    isModalLoading = false;
-                  });
+                  loadAlternatives(currentProduct);
                 }
               });
             }
@@ -191,12 +257,18 @@ class _GroceriesPageState extends State<GroceriesPage> {
               maxChildSize: 0.95,
               builder: (context, scrollController) {
                 return _buildProductModalContent(
-                  context: context,
                   scrollController: scrollController,
-                  product: product,
+                  product: currentProduct,
                   ecoAlternatives: ecoAlternatives,
                   isLoading: isModalLoading,
                   errorMessage: ecoErrorMessage,
+                  onAlternativeSelected: (alternative) async {
+                    if (scrollController.hasClients) {
+                      scrollController.jumpTo(0);
+                    }
+
+                    await loadAlternatives(alternative);
+                  },
                 );
               },
             );
@@ -212,15 +284,15 @@ class _GroceriesPageState extends State<GroceriesPage> {
       backgroundColor: AppColors.backgroundColor,
       appBar: ConstrainedAppBar(
         appBar: AppBar(
-        toolbarHeight: 72,
-        title: const Text(
-          "Alimentari",
-          style: AppTypography.pageTitle,
+          toolbarHeight: 72,
+          title: const Text(
+            'Alimentari',
+            style: AppTypography.pageTitle,
+          ),
+          centerTitle: true,
+          elevation: 0,
+          foregroundColor: Colors.white,
         ),
-        centerTitle: true,
-        elevation: 0,
-        foregroundColor: Colors.white,
-      ),
       ),
       body: PagePadding(
         constrainWidth: true,
@@ -243,42 +315,57 @@ class _GroceriesPageState extends State<GroceriesPage> {
                     child: TextField(
                       controller: _searchController,
                       onChanged: (value) {
-                        setState(() {
-                          if (value.isEmpty) {
+                        if (value.isEmpty &&
+                            (_searchResults.isNotEmpty ||
+                                _errorMessage != null)) {
+                          setState(() {
                             _searchResults = [];
-                          }
-                        });
+                            _errorMessage = null;
+                          });
+                        }
                       },
                       onSubmitted: _searchProduct,
                       style: AppTypography.containerBody,
                       decoration: InputDecoration(
                         hintText: 'Barcode o nome prodotto...',
-                        hintStyle: AppTypography.containerBody.copyWith(
-                          color: AppColors.white.withValues(alpha: 0.5),
+                        hintStyle:
+                        AppTypography.containerBody.copyWith(
+                          color:
+                          AppColors.white.withValues(alpha: 0.5),
                         ),
                         border: InputBorder.none,
                         prefixIcon: Icon(
                           LucideIcons.search,
-                          color: AppColors.white.withValues(alpha: 0.5),
+                          color:
+                          AppColors.white.withValues(alpha: 0.5),
                           size: 20,
                         ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                          icon: Icon(
-                            LucideIcons.x,
-                            color: AppColors.white.withValues(
-                              alpha: 0.5,
-                            ),
-                            size: 20,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {
-                              _searchResults = [];
-                            });
+                        suffixIcon:
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _searchController,
+                          builder: (context, value, child) {
+                            if (value.text.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+
+                            return IconButton(
+                              icon: Icon(
+                                LucideIcons.x,
+                                color: AppColors.white
+                                    .withValues(alpha: 0.5),
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+
+                                setState(() {
+                                  _searchResults = [];
+                                  _errorMessage = null;
+                                });
+                              },
+                            );
                           },
-                        )
-                            : null,
+                        ),
                       ),
                     ),
                   ),
@@ -292,9 +379,7 @@ class _GroceriesPageState extends State<GroceriesPage> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 16),
-
               AppContainer(
                 width: double.infinity,
                 child: RichText(
@@ -334,6 +419,7 @@ class _GroceriesPageState extends State<GroceriesPage> {
           else if (_searchResults.isNotEmpty)
             ...List.generate(_searchResults.length, (index) {
               final product = _searchResults[index];
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _buildProductCard(
@@ -351,6 +437,8 @@ class _GroceriesPageState extends State<GroceriesPage> {
     required GroceryProduct product,
     required VoidCallback onTap,
   }) {
+    final grade = _normalizedGrade(product.ecoscore);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -378,17 +466,19 @@ class _GroceriesPageState extends State<GroceriesPage> {
                       const SizedBox(height: 2),
                       Text(
                         product.brand,
-                        style: AppTypography.containerBody.copyWith(
-                          color: AppColors.white.withValues(alpha: 0.55),
+                        style:
+                        AppTypography.containerBody.copyWith(
+                          color:
+                          AppColors.white.withValues(alpha: 0.55),
                           fontSize: 13,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if (product.ecoscore != null) ...[
+                    if (grade != null) ...[
                       const SizedBox(height: 8),
-                      _buildEcoscoreBadge(product.ecoscore!),
+                      _buildEcoscoreBadge(grade),
                     ],
                   ],
                 ),
@@ -406,14 +496,20 @@ class _GroceriesPageState extends State<GroceriesPage> {
     );
   }
 
-  Widget _buildProductImage(GroceryProduct product, {required double size}) {
+  Widget _buildProductImage(
+      GroceryProduct product, {
+        required double size,
+      }) {
     final placeholder = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: AppColors.containerBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.containerBorder, width: 1),
+        border: Border.all(
+          color: AppColors.containerBorder,
+          width: 1,
+        ),
       ),
       child: Icon(
         LucideIcons.package,
@@ -431,7 +527,10 @@ class _GroceriesPageState extends State<GroceriesPage> {
         height: size,
         decoration: BoxDecoration(
           color: AppColors.containerBackground,
-          border: Border.all(color: AppColors.containerBorder, width: 1),
+          border: Border.all(
+            color: AppColors.containerBorder,
+            width: 1,
+          ),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Image.network(
@@ -441,9 +540,16 @@ class _GroceriesPageState extends State<GroceriesPage> {
           fit: BoxFit.cover,
           loadingBuilder: (context, child, progress) {
             if (progress == null) return child;
-            return StatusContainer();
+
+            return const Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+              ),
+            );
           },
-          errorBuilder: (context, error, stackTrace) => placeholder,
+          errorBuilder: (context, error, stackTrace) {
+            return placeholder;
+          },
         ),
       ),
     );
@@ -451,8 +557,12 @@ class _GroceriesPageState extends State<GroceriesPage> {
 
   Widget _buildEcoscoreBadge(String grade) {
     final color = _getEcoscoreColor(grade);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(999),
@@ -460,10 +570,14 @@ class _GroceriesPageState extends State<GroceriesPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.leaf, color: color, size: 12),
+          Icon(
+            LucideIcons.leaf,
+            color: color,
+            size: 12,
+          ),
           const SizedBox(width: 4),
           Text(
-            'Eco-Score ${grade.toUpperCase()}',
+            'Green-Score ${grade.toUpperCase()}',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -477,13 +591,16 @@ class _GroceriesPageState extends State<GroceriesPage> {
   }
 
   Widget _buildProductModalContent({
-    required BuildContext context,
     required ScrollController scrollController,
     required GroceryProduct product,
     required List<GroceryProduct> ecoAlternatives,
     required bool isLoading,
+    required Future<void> Function(GroceryProduct)
+    onAlternativeSelected,
     String? errorMessage,
   }) {
+    final grade = _normalizedGrade(product.ecoscore);
+
     return PagePadding(
       child: SingleChildScrollView(
         controller: scrollController,
@@ -504,12 +621,14 @@ class _GroceriesPageState extends State<GroceriesPage> {
                 style: AppTypography.pageSubtitle,
               ),
             ],
-            if (product.ecoscore != null) ...[
+            if (grade != null) ...[
               const SizedBox(height: 12),
-              _buildEcoscoreBadge(product.ecoscore!),
+              _buildEcoscoreBadge(grade),
             ],
             const SizedBox(height: 16),
-            const Divider(color: AppColors.containerBorder,),
+            const Divider(
+              color: AppColors.containerBorder,
+            ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -523,20 +642,27 @@ class _GroceriesPageState extends State<GroceriesPage> {
                   'Alternative più ecologiche',
                   style: AppTypography.containerTitle,
                 ),
-                if (!isLoading && errorMessage == null && ecoAlternatives.isNotEmpty) ...[
+                if (!isLoading &&
+                    errorMessage == null &&
+                    ecoAlternatives.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.containerBackground,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '${ecoAlternatives.length}',
-                      style: AppTypography.containerBody.copyWith(
+                      style:
+                      AppTypography.containerBody.copyWith(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.white.withValues(alpha: 0.7),
+                        color: AppColors.white
+                            .withValues(alpha: 0.7),
                       ),
                     ),
                   ),
@@ -549,29 +675,29 @@ class _GroceriesPageState extends State<GroceriesPage> {
             else if (errorMessage != null)
               _buildModalStatus(
                 icon: LucideIcons.wifi_off,
-                message: "Errore!",
+                message: 'Errore!',
                 description: errorMessage,
                 iconColor: Colors.redAccent,
-
               )
             else if (ecoAlternatives.isEmpty)
                 _buildModalStatus(
                   icon: LucideIcons.sprout,
                   message: 'Scelta perfetta!',
-                  description: "Hai già scelto l'opzione migliore per il pianeta. Continua così!",
+                  description:
+                  "Hai già scelto l'opzione migliore "
+                      'per il pianeta. Continua così!',
                   iconColor: Colors.greenAccent,
                 )
               else
                 ...List.generate(ecoAlternatives.length, (index) {
-                  final alt = ecoAlternatives[index];
+                  final alternative = ecoAlternatives[index];
+
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _buildProductCard(
-                      product: alt,
-                      onTap: () {
-                        Navigator.pop(context);
-                        _selectProduct(alt);
-                      },
+                      product: alternative,
+                      onTap: () =>
+                          onAlternativeSelected(alternative),
                     ),
                   );
                 }),
@@ -583,13 +709,18 @@ class _GroceriesPageState extends State<GroceriesPage> {
   }
 
   Widget _buildModalHeroImage(GroceryProduct product) {
+    const height = 300.0;
+
     final placeholder = Container(
-      height: 300,
+      height: height,
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.containerBackground,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.containerBorder, width: 1),
+        border: Border.all(
+          color: AppColors.containerBorder,
+          width: 1,
+        ),
       ),
       child: Center(
         child: Icon(
@@ -605,29 +736,44 @@ class _GroceriesPageState extends State<GroceriesPage> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 300,
+        height: height,
         width: double.infinity,
         decoration: BoxDecoration(
           color: AppColors.containerBackground,
-          border: Border.all(color: AppColors.containerBorder, width: 1),
+          border: Border.all(
+            color: AppColors.containerBorder,
+            width: 1,
+          ),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Image.network(
           product.imageUrl,
-          height: 220,
+          height: height,
           width: double.infinity,
           fit: BoxFit.cover,
           loadingBuilder: (context, child, progress) {
             if (progress == null) return child;
-            return StatusContainer();
+
+            return const Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+              ),
+            );
           },
-          errorBuilder: (context, error, stackTrace) => placeholder,
+          errorBuilder: (context, error, stackTrace) {
+            return placeholder;
+          },
         ),
       ),
     );
   }
 
-  Widget _buildModalStatus({required IconData icon, required String message, required String description, required Color iconColor}) {
+  Widget _buildModalStatus({
+    required IconData icon,
+    required String message,
+    required String description,
+    required Color iconColor,
+  }) {
     return StatusContainer(
       icon: icon,
       title: message,
@@ -636,8 +782,34 @@ class _GroceriesPageState extends State<GroceriesPage> {
     );
   }
 
+  String? _normalizedGrade(String? grade) {
+    if (grade == null) return null;
+
+    var value = grade.trim().toLowerCase();
+
+    if (value.isEmpty) return null;
+
+    value = value.replaceFirst(
+      RegExp(r'^[a-z]{2}:'),
+      '',
+    );
+
+    const validGrades = {
+      'a+',
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+    };
+
+    return validGrades.contains(value) ? value : null;
+  }
+
   Color _getEcoscoreColor(String grade) {
     switch (grade.toLowerCase()) {
+      case 'a+':
       case 'a':
         return Colors.green.shade700;
       case 'b':
@@ -648,6 +820,8 @@ class _GroceriesPageState extends State<GroceriesPage> {
         return Colors.orange;
       case 'e':
         return Colors.red;
+      case 'f':
+        return Colors.red.shade900;
       default:
         return Colors.grey;
     }
