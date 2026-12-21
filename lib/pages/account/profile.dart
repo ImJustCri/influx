@@ -24,6 +24,7 @@ class ProfilePage extends ConsumerWidget {
 
   String _obscureEmail(String email) {
     if (!email.contains('@')) return '••••••••';
+
     final parts = email.split('@');
     final name = parts[0];
     final domain = parts[1];
@@ -33,12 +34,14 @@ class ProfilePage extends ConsumerWidget {
         : '•••';
 
     final domainParts = domain.split('.');
+
     if (domainParts.length > 1) {
       final domainName = domainParts[0];
       final tld = domainParts.sublist(1).join('.');
       final maskedDomain = domainName.length > 2
           ? '${domainName[0]}${'•' * (domainName.length - 2)}${domainName[domainName.length - 1]}'
           : '•••';
+
       return '$maskedName@$maskedDomain.$tld';
     }
 
@@ -52,9 +55,9 @@ class ProfilePage extends ConsumerWidget {
     return Scaffold(
       appBar: ConstrainedAppBar(
         appBar: AppBar(
-        title: const Text("Il tuo profilo"),
-        centerTitle: true,
-      ),
+          title: const Text("Il tuo profilo"),
+          centerTitle: true,
+        ),
       ),
       body: userProfileAsyncValue.when(
         loading: () => _buildLoadingScreen(context),
@@ -68,6 +71,7 @@ class ProfilePage extends ConsumerWidget {
               ),
             );
           }
+
           return SingleChildScrollView(
             child: _buildProfileContent(
               context,
@@ -98,7 +102,11 @@ class ProfilePage extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 24,
         children: [
-          const Icon(LucideIcons.badge_alert, size: 48, color: AppColors.white),
+          const Icon(
+            LucideIcons.badge_alert,
+            size: 48,
+            color: AppColors.white,
+          ),
           Text(
             "Errore nel caricamento del profilo",
             style: AppTypography.containerTitle,
@@ -119,15 +127,19 @@ class ProfilePage extends ConsumerWidget {
       WidgetRef ref,
       Profile userProfile,
       ) {
-    // Watch the sensitivity toggle state
     final hideSensitiveInfo =
         ref.watch(hideSensitiveInfoProvider).value ?? false;
 
     final rawEmail =
         Supabase.instance.client.auth.currentUser?.email ?? 'Nessuna email';
 
-    // Obscure email if privacy mode is active
-    final displayedEmail = hideSensitiveInfo ? _obscureEmail(rawEmail) : rawEmail;
+    final displayedEmail =
+    hideSensitiveInfo ? _obscureEmail(rawEmail) : rawEmail;
+
+    final settingsBorderSide = BorderSide(
+      color: AppColors.containerBorder,
+      width: 1,
+    );
 
     return PagePadding(
       constrainWidth: true,
@@ -201,8 +213,9 @@ class ProfilePage extends ConsumerWidget {
                 onTap: () {
                   showModalBottomSheet(
                     context: context,
-                    builder: (context) =>
-                        UserQrDialog(userId: userProfile.id),
+                    builder: (context) => UserQrDialog(
+                      userId: userProfile.id,
+                    ),
                     isScrollControlled: true,
                   );
                 },
@@ -244,72 +257,126 @@ class ProfilePage extends ConsumerWidget {
                 spacing: 8,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Azioni", style: AppTypography.containerBody),
+                  Text(
+                    "Azioni",
+                    style: AppTypography.containerBody,
+                  ),
                   const SizedBox(height: 4),
-                  SettingsTile(
-                    icon: LucideIcons.pencil,
-                    title: "Modifica profilo",
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => EditProfilePage(
-                            userUuid: userProfile.id,
-                            initialName: userProfile.fullName!,
-                            initialAvatarUrl: userProfile.avatarUrl,
-                          ),
+                  Column(
+                    spacing: 0,
+                    children: [
+                      SettingsTile(
+                        icon: LucideIcons.pencil,
+                        title: "Modifica profilo",
+                        customBorderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(32),
+                          topRight: Radius.circular(32),
                         ),
-                      );
-                      ref.invalidate(profileProvider);
-                    },
-                  ),
-                  SettingsTile(
-                    icon: LucideIcons.settings_2,
-                    title: "Preferenze applicazione",
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const InterfaceSettingsPage(),
+                        border: Border(
+                          top: settingsBorderSide,
+                          left: settingsBorderSide,
+                          right: settingsBorderSide,
+                          bottom: BorderSide.none,
                         ),
-                      );
-                    },
-                  ),
-                  SettingsTile(
-                    icon: LucideIcons.calendar,
-                    title: "Periodi precedenti",
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const PeriodsOverviewPage(),
-                        ),
-                      );
-                    },
-                  ),
-                  SettingsTile(
-                    icon: LucideIcons.lock,
-                    title: "Sicurezza Account",
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const SecurityPage(),
-                        ),
-                      );
-                    },
-                  ),
-                  SettingsTile(
-                    icon: LucideIcons.log_out,
-                    title: "Logout",
-                    onTap: () async {
-                      await Supabase.instance.client.auth.signOut();
-                      if (!context.mounted) return;
-                      RootApp.restartApp(context);
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => EditProfilePage(
+                                userUuid: userProfile.id,
+                                initialName: userProfile.fullName!,
+                                initialAvatarUrl: userProfile.avatarUrl,
+                              ),
+                            ),
+                          );
 
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                          builder: (context) => const InitialPage(),
+                          ref.invalidate(profileProvider);
+                        },
+                      ),
+                      SettingsTile(
+                        icon: LucideIcons.settings_2,
+                        title: "Preferenze applicazione",
+                        customBorderRadius: BorderRadius.zero,
+                        border: Border(
+                          top: settingsBorderSide,
+                          left: settingsBorderSide,
+                          right: settingsBorderSide,
+                          bottom: BorderSide.none,
                         ),
-                            (route) => false,
-                      );
-                    },
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) =>
+                              const InterfaceSettingsPage(),
+                            ),
+                          );
+                        },
+                      ),
+                      SettingsTile(
+                        icon: LucideIcons.calendar,
+                        title: "Periodi precedenti",
+                        customBorderRadius: BorderRadius.zero,
+                        border: Border(
+                          top: settingsBorderSide,
+                          left: settingsBorderSide,
+                          right: settingsBorderSide,
+                          bottom: BorderSide.none,
+                        ),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) =>
+                              const PeriodsOverviewPage(),
+                            ),
+                          );
+                        },
+                      ),
+                      SettingsTile(
+                        icon: LucideIcons.lock,
+                        title: "Sicurezza Account",
+                        customBorderRadius: BorderRadius.zero,
+                        border: Border(
+                          top: settingsBorderSide,
+                          left: settingsBorderSide,
+                          right: settingsBorderSide,
+                          bottom: BorderSide.none,
+                        ),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const SecurityPage(),
+                            ),
+                          );
+                        },
+                      ),
+                      SettingsTile(
+                        icon: LucideIcons.log_out,
+                        title: "Logout",
+                        customBorderRadius: const BorderRadius.only(
+                          bottomLeft: Radius.circular(32),
+                          bottomRight: Radius.circular(32),
+                        ),
+                        border: Border(
+                          top: settingsBorderSide,
+                          left: settingsBorderSide,
+                          right: settingsBorderSide,
+                          bottom: settingsBorderSide,
+                        ),
+                        onTap: () async {
+                          await Supabase.instance.client.auth.signOut();
+
+                          if (!context.mounted) return;
+
+                          RootApp.restartApp(context);
+
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (context) => const InitialPage(),
+                            ),
+                                (route) => false,
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -321,6 +388,7 @@ class ProfilePage extends ConsumerWidget {
               if (snapshot.hasData) {
                 final version = snapshot.data!.version;
                 final buildNumber = snapshot.data!.buildNumber;
+
                 return Text(
                   "Versione $version ($buildNumber)",
                   style: AppTypography.containerBody.copyWith(
@@ -330,6 +398,7 @@ class ProfilePage extends ConsumerWidget {
                   textAlign: TextAlign.center,
                 );
               }
+
               return const SizedBox.shrink();
             },
           ),
