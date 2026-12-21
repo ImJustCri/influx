@@ -395,6 +395,7 @@ class _AllExpensesPageState extends ConsumerState<AllExpensesPage> {
       groupName: expense.groupName,
       expenseId: expense.id,
       categoryId: expense.categoryId,
+      profileId: expense.profileId,
       isCurrentUserGroupAdmin: widget.isCurrentUserGroupAdmin,
       userName: matchingMember?.name,
       userPfp: matchingMember?.avatarImageUrl,

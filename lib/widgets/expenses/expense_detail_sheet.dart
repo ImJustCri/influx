@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:influx/pages/expenses/add_expense_page.dart';
 import 'package:influx/widgets/status_container.dart';
 import 'package:intl/intl.dart';
 import 'package:influx/global.dart';
@@ -68,6 +69,16 @@ class ExpenseDetailSheet extends StatelessWidget {
     }
   }
 
+  Future<void> _editExpense(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    await navigator.push(
+      MaterialPageRoute(
+        builder: (_) => AddExpensePage(expenseId: expenseId),
+      ),
+    );
+  }
+
   void _showInfoSheet(BuildContext context, String title, String description) {
     showModalBottomSheet(
       context: context,
@@ -123,6 +134,10 @@ class ExpenseDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isAdmin = isCurrentUserGroupAdmin ?? false;
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    final canEdit = groupName == null ||
+        isAdmin ||
+        (expenseUserId != null && expenseUserId == currentUserId);
     final parsedColor = Color(int.parse(categoryColor, radix: 16));
 
     return SafeArea(
@@ -138,6 +153,12 @@ class ExpenseDetailSheet extends StatelessWidget {
                 Expanded(
                   child: Text('Dettaglio spesa', style: AppTypography.pageTitle),
                 ),
+                if (canEdit)
+                  IconButton(
+                    icon: const Icon(LucideIcons.pencil),
+                    tooltip: 'Modifica spesa',
+                    onPressed: () => _editExpense(context),
+                  ),
                 _buildActionButton(context, isAdmin),
               ],
             ),

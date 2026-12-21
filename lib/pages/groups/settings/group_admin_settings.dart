@@ -12,6 +12,7 @@ import '../../../providers/groups/groups_provider.dart';
 import '../../../providers/periods/group_period_providers.dart';
 import '../../../theme.dart';
 import '../../../widgets/constrained_page.dart';
+import '../../../widgets/group/delete_group_tile.dart';
 import '../../../widgets/group/member_tile_admin_view.dart';
 import '../../../widgets/constrained_app_bar.dart';
 
@@ -21,6 +22,7 @@ class GroupAdminSettings extends ConsumerStatefulWidget {
   final String groupCreator;
   final bool isCurrentUserAdmin;
   final List<GroupMember> members;
+  final VoidCallback onGroupDeleted;
 
   const GroupAdminSettings({
     super.key,
@@ -29,6 +31,7 @@ class GroupAdminSettings extends ConsumerStatefulWidget {
     required this.groupId,
     required this.groupCreator,
     required this.isCurrentUserAdmin,
+    required this.onGroupDeleted,
   });
 
   @override
@@ -177,66 +180,12 @@ class _GroupAdminSettingsState extends ConsumerState<GroupAdminSettings> {
                           }
                         },
                       ),
-                      SettingsTile(
-                        icon: LucideIcons.trash,
-                        title: "Elimina gruppo",
-                        onTap: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text("Elimina gruppo"),
-                              content: const Text(
-                                "Sei sicuro di voler eliminare questo gruppo?",
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(false),
-                                  child: const Text("Annulla"),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(true),
-                                  child: const Text(
-                                    "Elimina",
-                                    style: TextStyle(color: Colors.redAccent),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-
-                          if (confirm != true) return;
-
-                          if (context.mounted && !(userId == widget.groupCreator)) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  "Solo il creatore del gruppo può eliminarlo",
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          try {
-                            await Supabase.instance.client
-                                .from('group')
-                                .delete()
-                                .eq('id', widget.groupId);
-
-                            if (context.mounted) {
-                              Navigator.of(context).pop();
-                            }
-                          } catch (error) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text("Errore: $error"),
-                                ),
-                              );
-                            }
-                          }
-                        },
-                      ),
+                      if (userId == widget.groupCreator)
+                        DeleteGroupTile(
+                          groupId: widget.groupId,
+                          groupName: widget.name,
+                          onDeleted: widget.onGroupDeleted,
+                        ),
                     ],
                   )
                 ],

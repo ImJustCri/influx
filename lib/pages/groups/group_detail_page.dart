@@ -16,6 +16,7 @@ import '../../theme.dart';
 import '../../widgets/constrained_page.dart';
 import '../../widgets/expenses/all_expenses_page.dart';
 import '../../widgets/group/group_budget_card.dart';
+import '../../widgets/group/leave_group_tile.dart';
 import '../../widgets/group/members_expense_list.dart';
 import '../../widgets/settings_tile.dart';
 import 'group_expenses_page.dart';
@@ -27,6 +28,7 @@ class GroupDetailPage extends ConsumerWidget {
   final String currentUserId;
   final int memberCount;
   final bool embedded;
+  final VoidCallback? onGroupRemoved;
 
   const GroupDetailPage({
     super.key,
@@ -35,6 +37,7 @@ class GroupDetailPage extends ConsumerWidget {
     required this.currentUserId,
     required this.memberCount,
     this.embedded = false,
+    this.onGroupRemoved,
   });
 
   @override
@@ -140,7 +143,7 @@ class GroupDetailPage extends ConsumerWidget {
                             },
                             icon: const Icon(LucideIcons.chart_column),
                           ),
-                          if (isAdmin)
+                          if (isAdmin || isUserGroupOwner)
                             IconButton(
                               onPressed: () async {
                                 await Navigator.push(
@@ -152,6 +155,15 @@ class GroupDetailPage extends ConsumerWidget {
                                       groupId: group.id,
                                       groupCreator: group.creatorId,
                                       isCurrentUserAdmin: isAdmin,
+                                      onGroupDeleted: () {
+                                        final navigator = Navigator.of(context);
+                                        navigator.pop();
+                                        if (onGroupRemoved != null) {
+                                          onGroupRemoved!();
+                                        } else {
+                                          navigator.pop();
+                                        }
+                                      },
                                     ),
                                   ),
                                 );
@@ -219,6 +231,13 @@ class GroupDetailPage extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      if (!isUserGroupOwner)
+                        LeaveGroupTile(
+                          groupId: group.id,
+                          groupName: group.name,
+                          onLeft: onGroupRemoved ??
+                              () => Navigator.of(context).pop(true),
+                        ),
                     ],
                   ),
                 ),
