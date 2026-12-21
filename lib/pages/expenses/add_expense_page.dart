@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:influx/models/category.dart';
 import 'package:influx/providers/expenses/expenses_provider.dart';
 import 'package:influx/providers/expenses/total_expenses_provider.dart';
@@ -37,6 +38,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   final OcrService _ocrService = OcrService();
 
   late bool isGroup;
+  late DateTime selectedDateTime;
   bool isRecurring = false;
   String? selectedGroupId;
   bool _isLoading = false;
@@ -51,6 +53,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   void initState() {
     super.initState();
     isGroup = widget.initialIsGroup;
+    selectedDateTime = DateTime.now();
     if (_isEditing) {
       _isInitializing = true;
       _loadExpense();
@@ -96,6 +99,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         isGroup = response['group_id'] != null;
         selectedGroupId = response['group_id'] as String?;
         isRecurring = response['isRecurring'] as bool? ?? false;
+        selectedDateTime = DateTime.parse(response['created_at'] as String).toLocal();
         _isInitializing = false;
       });
     } catch (error) {
@@ -104,6 +108,61 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       _showSnackBar('Errore durante il caricamento: $error');
       Navigator.of(context).pop();
     }
+  }
+
+  Widget _pickerBuilder(BuildContext context, Widget? child) {
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: const ColorScheme.dark(
+          primary: AppColors.btnBackground,
+          onPrimary: AppColors.white,
+          surface: AppColors.inputBackground,
+          onSurface: AppColors.white,
+        ),
+        dialogTheme: const DialogThemeData(
+          backgroundColor: AppColors.inputBackground,
+        ),
+      ),
+      child: child!,
+    );
+  }
+
+  Future<void> _selectDateTime() async {
+    final now = DateTime.now();
+    final firstDate = DateTime(2000);
+    var initialDate = selectedDateTime;
+    if (initialDate.isBefore(firstDate)) initialDate = firstDate;
+    if (initialDate.isAfter(now)) initialDate = now;
+
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: now,
+      builder: _pickerBuilder,
+    );
+    if (pickedDate == null || !mounted) return;
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(selectedDateTime),
+      builder: _pickerBuilder,
+    );
+    if (pickedTime == null || !mounted) return;
+
+    final newDateTime = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+    if (newDateTime.isAfter(DateTime.now())) {
+      _showSnackBar('Non puoi inserire una spesa nel futuro');
+      return;
+    }
+
+    setState(() => selectedDateTime = newDateTime);
   }
 
   void _showScanInstructions() {
@@ -220,6 +279,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       return;
     }
 
+    if (selectedDateTime.isAfter(DateTime.now())) {
+      _showSnackBar('Non puoi inserire una spesa nel futuro');
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -236,6 +300,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         'group_id': isGroup ? selectedGroupId : null,
         'amount': amount,
         'isRecurring': isRecurring,
+        'created_at': selectedDateTime.toUtc().toIso8601String(),
       };
 
       if (_isEditing) {
@@ -249,7 +314,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         }
       } else {
         expenseData['profile_id'] = user.id;
-        expenseData['created_at'] = DateTime.now().toIso8601String();
         await client.from('expense').insert(expenseData);
       }
 
@@ -357,6 +421,60 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                             ],
                           ),
                         ],
+                      ),
+                    ),
+
+                    InkWell(
+                      onTap: _selectDateTime,
+                      borderRadius: BorderRadius.circular(32),
+                      child: AppContainer(
+                        width: double.infinity,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.btnBackground
+                                    .withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                LucideIcons.calendar,
+                                size: 20,
+                                color: AppColors.btnBackground,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 2,
+                                children: [
+                                  Text(
+                                    isRecurring
+                                        ? 'Data e ora di inizio'
+                                        : 'Data e ora della spesa',
+                                    style: AppTypography.containerBody.copyWith(
+                                      fontSize: 12,
+                                      color: AppColors.white
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  Text(
+                                    DateFormat('d MMMM yyyy • HH:mm', 'it_IT')
+                                        .format(selectedDateTime),
+                                    style: AppTypography.containerTitle,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              LucideIcons.chevron_right,
+                              color: Colors.white54,
+                              size: 20,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
 
